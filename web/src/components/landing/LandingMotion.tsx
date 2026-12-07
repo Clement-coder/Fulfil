@@ -73,6 +73,8 @@ export default function LandingMotion({ className, children }: { className: stri
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     reduceRef.current = reduce;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    // phones and tablets: native scrolling and lighter per-frame work (far less GPU headroom)
+    const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
     const need = <T extends Element = HTMLElement>(selector: string): T => {
       const el = root.querySelector<T>(selector);
@@ -139,7 +141,10 @@ export default function LandingMotion({ className, children }: { className: stri
     html.style.backgroundColor = "#000";
 
     /* ---------- smooth scroll ---------- */
-    const lenis = reduce ? null : new Lenis({ lerp: 0.11, wheelMultiplier: 1, smoothWheel: true, autoRaf: false });
+    // Mouse and trackpad only. Lenis listens to touch with { passive: false }, which makes every
+    // swipe wait for the main thread: on a phone that is the stutter. Touch keeps native scrolling.
+    const lenis =
+      reduce || touch ? null : new Lenis({ lerp: 0.11, wheelMultiplier: 1, smoothWheel: true, autoRaf: false });
     lenisRef.current = lenis;
 
     // In-page anchors outside the header (the header calls navigate() itself).
@@ -180,8 +185,6 @@ export default function LandingMotion({ className, children }: { className: stri
 
     /* ---------- frame loop ---------- */
     const { high } = RING;
-    // phones and tablets: lighter per-frame work (they have far less GPU headroom)
-    const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
     let raf = 0;
     let frameNo = 0;
     let first = true;

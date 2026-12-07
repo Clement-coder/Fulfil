@@ -167,7 +167,7 @@ function FeatureCard({ f, i }: { f: Feature; i: number }) {
               <circle cx="166" cy="208" r="2.5" fill="#f8a623" />
             </svg>
             <div className={s.artCoin}>
-              <Coin name="art" size={128} depth={22} initial={[18, -28, -24]} />
+              <Coin name="art" size={128} depth={22} twoSided={false} liteEdges={5} initial={[18, -28, -24]} />
             </div>
             <svg className={cx(s.orbit, s.orbitFront)} viewBox="0 0 260 240">
               <path d="M38 165 A118 44 -28 0 0 236 70" fill="none" stroke="url(#fl-orb)" strokeWidth="10" strokeLinecap="round" />
@@ -551,7 +551,7 @@ export default function Landing() {
                 <div className={s.halo} data-fx="halo" />
                 <div className={s.spray} />
                 <div className={s.joinCoin}>
-                  <Coin name="join" size={440} depth={70} warm initial={[56, -34, -30]} />
+                  <Coin name="join" size={440} depth={70} warm twoSided={false} initial={[56, -34, -30]} />
                 </div>
               </div>
             </div>

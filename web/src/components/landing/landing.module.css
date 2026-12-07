@@ -649,6 +649,7 @@
   background: linear-gradient(90deg, rgba(207, 255, 138, 0), var(--lime) 30%, var(--yellow) 70%, #ff7a1f);
   transform: scaleX(0);
   transform-origin: left;
+  will-change: transform; /* changes on every scroll frame: keep it off the header's repaint */
 }
 
 /* ---------- mobile sheet ---------- */
@@ -902,6 +903,7 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.45);
+  will-change: opacity;
 }
 .mouse {
   position: relative;
@@ -963,6 +965,7 @@
   height: 46vh;
   transform: translateX(-50%);
   opacity: var(--fl, 0);
+  will-change: opacity;
   pointer-events: none;
   -webkit-mask: radial-gradient(60% 90% at 50% 0%, #000 35%, transparent 75%);
   mask: radial-gradient(60% 90% at 50% 0%, #000 35%, transparent 75%);
@@ -1122,6 +1125,7 @@
   background: radial-gradient(50% 55% at 50% 70%, rgba(190, 255, 110, 0.85), rgba(140, 230, 70, 0.35) 40%, rgba(0, 0, 0, 0) 72%);
   filter: blur(6px);
   opacity: var(--glow, 0);
+  will-change: opacity;
 }
 .streaks {
   position: absolute;
@@ -1132,6 +1136,7 @@
   overflow: hidden;
   pointer-events: none;
   opacity: calc(0.35 + var(--glow, 0) * 0.65);
+  will-change: opacity;
 }
 .streaks i {
   position: absolute;
@@ -1159,6 +1164,8 @@
 .coin {
   position: absolute;
   transform-style: preserve-3d;
+  /* keeps one raster scale while the coin tilts (otherwise every layer re-rasters each frame) */
+  will-change: transform;
 }
 .coin .disc {
   position: absolute;
@@ -1166,10 +1173,14 @@
   border-radius: 50%;
 }
 .coin .edge {
-  background: conic-gradient(from 210deg, #1a1a1a, #ff3b1f 50deg, #ff7a1f 95deg, #f8d35b 140deg, #cfff8a 185deg, #3a3d36 235deg, #141414 300deg, #1a1a1a);
+  --shade: 0;
+  background:
+    linear-gradient(rgb(0 0 0 / var(--shade)), rgb(0 0 0 / var(--shade))),
+    conic-gradient(from 210deg, #1a1a1a, #ff3b1f 50deg, #ff7a1f 95deg, #f8d35b 140deg, #cfff8a 185deg, #3a3d36 235deg, #141414 300deg, #1a1a1a);
 }
+/* same result as brightness(0.62), without a filter on a 3D layer */
 .coin .edge.shade {
-  filter: brightness(0.62);
+  --shade: 0.38;
 }
 .coin .coinFace {
   border-radius: 50%;
@@ -1191,8 +1202,8 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
+  /* plain white over the face: identical to screen blending, without a blend layer */
   background: linear-gradient(115deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0.16) 48%, rgba(255, 255, 255, 0) 60%);
-  mix-blend-mode: screen;
   pointer-events: none;
 }
 
@@ -1202,6 +1213,7 @@
   top: 60px;
   pointer-events: none;
   overflow: visible;
+  will-change: opacity;
 }
 .circuit path {
   fill: none;
@@ -2479,6 +2491,8 @@
 .joinCard {
   position: relative;
   overflow: hidden;
+  /* Safari: keeps the rounded clip around the 3D coin while it moves */
+  isolation: isolate;
   display: flex;
   align-items: center;
   min-height: 500px;
@@ -2576,6 +2590,7 @@
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 18px), #000 calc(100% - 17px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 18px), #000 calc(100% - 17px));
   filter: blur(0.4px);
+  will-change: transform;
 }
 .spray {
   position: absolute;
@@ -3083,10 +3098,15 @@
   }
 }
 
-/* sections scrolled out of view stop their CSS animations (set from LandingMotion) */
-.root [data-idle] *,
-.root [data-idle] *::before,
-.root [data-idle] *::after,
+/* sections scrolled out of view stop their CSS animations (set from LandingMotion). Only the
+   animated elements are named: "[data-idle] *" restyled a whole section (~1000 elements) in one
+   frame each time it entered or left the screen. */
+.root [data-idle] .streaks i,
+.root [data-idle] .flow,
+.root [data-idle] .mouse i,
+.root [data-idle] .marqueeTrack,
+.root [data-idle] .routeNode::before,
+.root [data-idle] .liveDot::after,
 .menu:not(.menuOpen) *,
 .menu:not(.menuOpen) *::after,
 .sheet:not(.sheetOpen) *,
@@ -3121,8 +3141,48 @@
   .sheetBackdrop {
     background: rgba(0, 0, 0, 0.75);
   }
-  .coin .edge:nth-child(even) {
+  /* coins: a handful of edge layers instead of dozens; one dark ring at the bottom edge */
+  .coin .edge:not([data-lite]) {
     display: none;
+  }
+  .coin .edge.shade:not(:first-child) {
+    --shade: 0;
+  }
+  .halo,
+  .coreGlow {
+    filter: none;
+  }
+  /* ring panels: lighting without filters or blurred inner shadows, so a lighting change
+     is a cheap repaint (same look at phone size) */
+  .face.out {
+    filter: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(0.06 + var(--g) * 0.25));
+  }
+  .face.out::after {
+    --g: inherit;
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(207, 255, 138, calc(var(--g) * 0.14)), rgba(207, 255, 138, 0) 60%),
+      linear-gradient(0deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 24px),
+      rgba(0, 0, 0, calc(0.42 - var(--g) * 0.42));
+  }
+  .face.inner {
+    filter: none;
+    box-shadow: inset 0 1px 0 rgba(207, 255, 138, calc(0.08 + var(--gi) * 0.5));
+    background:
+      linear-gradient(0deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0) 34px),
+      linear-gradient(rgba(0, 0, 0, calc(0.28 - var(--gi) * 0.28)), rgba(0, 0, 0, calc(0.28 - var(--gi) * 0.28))),
+      linear-gradient(180deg, rgba(207, 255, 138, calc(var(--gi) * 0.68)) 0%, rgba(150, 220, 90, calc(var(--gi) * 0.22)) 45%, rgba(0, 0, 0, 0) 85%),
+      linear-gradient(180deg, #20251f 0%, #0d0f0d 70%, #070807 100%);
+  }
+  .badge {
+    box-shadow:
+      inset 0 2px 1px rgba(255, 255, 255, 0.12),
+      0 0 0 1px rgba(255, 255, 255, 0.07);
   }
   .marqueeTrack {
     will-change: transform;

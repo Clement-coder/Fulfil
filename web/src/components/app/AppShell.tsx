@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
 import { aevum, TUSD8 } from "@/lib/chain";
 import { formatTusd8, shortHex } from "@/lib/format";
@@ -102,6 +102,9 @@ export function AppGate({ skeleton, children }: { skeleton: ReactNode; children:
     const id = window.setTimeout(() => setReady(true), PAGE_SKELETON_MS);
     return () => window.clearTimeout(id);
   }, []);
+  // Next keeps pages you leave alive but hidden (React Activity) instead of unmounting them, so
+  // reset here when the page is hidden: coming back to it shows the skeleton again too.
+  useLayoutEffect(() => () => setReady(false), []);
 
   if (!mounted || !ready) return <>{skeleton}</>;
   return (
@@ -112,7 +115,7 @@ export function AppGate({ skeleton, children }: { skeleton: ReactNode; children:
 }
 
 /** How long a page shows its skeleton when it opens. */
-const PAGE_SKELETON_MS = 650;
+const PAGE_SKELETON_MS = 1000;
 
 function Gate({ skeleton, children }: { skeleton: ReactNode; children: ReactNode }) {
   const { address, isConnected, isConnecting, isReconnecting, chainId } = useAccount();

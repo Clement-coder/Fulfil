@@ -63,6 +63,8 @@ export function Coin({
   size,
   depth = size * 0.14,
   warm = false,
+  twoSided = true,
+  liteEdges = 8,
   initial,
 }: {
   /** Looked up by the animation loop via `data-coin`. */
@@ -70,10 +72,15 @@ export function Coin({
   size: number;
   depth?: number;
   warm?: boolean;
+  /** Render the back face. Coins that never turn around skip it (one less GPU layer). */
+  twoSided?: boolean;
+  /** Edge layers kept on phones and tablets (`data-lite`); every edge layer is a GPU layer. */
+  liteEdges?: number;
   /** Pose before the animation loop takes over: [rotateX, rotateY, rotateZ]. */
   initial: [number, number, number];
 }) {
   const n = Math.max(10, Math.round(depth / 1.6));
+  const lite = new Set(Array.from({ length: liteEdges }, (_, k) => Math.round((k * (n - 1)) / (liteEdges - 1))));
   const gradient = warm ? "fl-metal-warm" : "fl-metal";
   return (
     <div
@@ -87,6 +94,7 @@ export function Coin({
           <div
             key={i}
             className={cx(s.disc, s.edge, i % 3 === 0 && s.shade)}
+            data-lite={lite.has(i) ? "" : undefined}
             style={{ transform: `translateZ(${z.toFixed(2)}px)` }}
           />
         );
@@ -95,12 +103,14 @@ export function Coin({
         <CoinMark gradient={gradient} />
         <div className={s.sheen} />
       </div>
-      <div
-        className={cx(s.disc, s.coinFace)}
-        style={{ transform: `translateZ(${(-depth / 2 - 0.6).toFixed(2)}px) rotateY(180deg)` }}
-      >
-        <CoinMark gradient={gradient} />
-      </div>
+      {twoSided && (
+        <div
+          className={cx(s.disc, s.coinFace)}
+          style={{ transform: `translateZ(${(-depth / 2 - 0.6).toFixed(2)}px) rotateY(180deg)` }}
+        >
+          <CoinMark gradient={gradient} />
+        </div>
+      )}
     </div>
   );
 }
