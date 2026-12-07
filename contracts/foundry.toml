@@ -1,0 +1,22 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+evm_version = "paris"
+
+[fmt]
+line_length = 100
+tab_width = 4
+bracket_spacing = true
+
+[rpc_endpoints]
+# Example (fill in when deploying):
+# qday_aevum_testnet = "${QDAY_AEVM_RPC_URL}"
+
+[etherscan]
+# Optional: configure if block explorer verification is available for target network.
+
+# See: https://book.getfoundry.sh/reference/config/overview
