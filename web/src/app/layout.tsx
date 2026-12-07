@@ -1,29 +1,39 @@
-import type { Metadata } from "next";
-import { DM_Sans, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { body, display, mono } from "./fonts";
 import "./globals.css";
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
+/**
+ * Absolute origin for link previews (og:image must be a full URL).
+ * Set NEXT_PUBLIC_SITE_URL to the production domain; on Vercel the project URL is used.
+ */
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
+const description = "Pay in stablecoins. Deliver local currency. Escrow-backed payouts, released only after the payment is verified.";
 
+// The link-preview image is app/opengraph-image.png (+ .alt.txt); Next adds the og:image tags for every route.
 export const metadata: Metadata = {
-  title: "FULFIL — Stablecoin to local currency settlement",
-  description:
-    "Pay in stablecoins. Deliver in local currency. Verify before release. Escrowed settlement with attested rail receipts on QDay Aevum.",
+  metadataBase: new URL(siteUrl),
+  title: { default: "Fulfil: Verified Stablecoin Payouts", template: "%s · Fulfil" },
+  description,
+  applicationName: "Fulfil",
   openGraph: {
-    title: "FULFIL",
-    description:
-      "Global stablecoin-to-local-currency settlement protocol. Escrow, mandates, bonded operators, and verified release.",
     type: "website",
+    siteName: "Fulfil",
+    title: "Fulfil: Verified Stablecoin Payouts",
+    description,
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Fulfil: Verified Stablecoin Payouts",
+    description,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#000000",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -32,10 +42,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-[#f6f5f2] text-[#1a1916] antialiased">
-        {children}
-      </body>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <body className="min-h-screen bg-black font-sans text-white antialiased">{children}</body>
     </html>
   );
 }

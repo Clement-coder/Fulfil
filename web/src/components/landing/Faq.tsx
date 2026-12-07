@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import s from "./landing.module.css";
-import { Icon } from "./icons";
+import { Icon } from "../icons";
 import { cx, vars } from "./ui";
 
 export default function Faq({ items }: { items: { q: string; a: string }[] }) {

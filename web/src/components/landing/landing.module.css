@@ -4,6 +4,32 @@
  * `.root` holds the design tokens and the page-level body styles.
  */
 
+/*
+ * Per-frame scene variables. Registered as non-inherited so writing one restyles only
+ * the element that uses it, not every element inside it (that was the main cost of the
+ * hero animation on phones).
+ */
+@property --g {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --gi {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --fl {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --glow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 .root {
   --black: #000;
   --ink: #0b0c0b;
@@ -16,8 +42,8 @@
   --red: #ff3b1f;
   --grey: #f3f4f7;
   --paper: #f3f4ef;
-  --display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-  --body: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
+  --body: var(--font-sora), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -964,7 +990,6 @@
 .panel {
   position: absolute;
   transform-style: preserve-3d;
-  --g: 0;
 }
 .face {
   position: absolute;
@@ -992,6 +1017,7 @@
   filter: brightness(calc(0.7 + var(--gi) * 0.6));
 }
 .face.inner::after {
+  --gi: inherit; /* non-inherited by registration, so pass it to the stripes explicitly */
   content: "";
   position: absolute;
   inset: 0;
@@ -3054,6 +3080,52 @@
   }
   .cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* sections scrolled out of view stop their CSS animations (set from LandingMotion) */
+.root [data-idle] *,
+.root [data-idle] *::before,
+.root [data-idle] *::after,
+.menu:not(.menuOpen) *,
+.menu:not(.menuOpen) *::after,
+.sheet:not(.sheetOpen) *,
+.sheet:not(.sheetOpen) *::after {
+  animation-play-state: paused !important;
+}
+
+/* Phones and tablets: drop the effects that cost the most on mobile GPUs (full-screen
+   blending, blur filters, backdrop blur, half of the coin edge layers). The look stays
+   the same; the scroll stays smooth. */
+@media (hover: none), (pointer: coarse) {
+  .grain {
+    display: none;
+  }
+  .rv,
+  .rvT {
+    filter: none;
+  }
+  .face.inner::after {
+    display: none;
+  }
+  .headerBar::before {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(10, 11, 10, 0.92);
+  }
+  .ghostBtnLg,
+  .sheetBackdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .sheetBackdrop {
+    background: rgba(0, 0, 0, 0.75);
+  }
+  .coin .edge:nth-child(even) {
+    display: none;
+  }
+  .marqueeTrack {
+    will-change: transform;
   }
 }
 

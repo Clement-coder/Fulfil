@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Sora, Unbounded } from "next/font/google";
 import { Fragment, type ReactNode } from "react";
 import s from "./landing.module.css";
 import LandingMotion from "./LandingMotion";
@@ -7,7 +6,7 @@ import Header from "./Header";
 import EarlyAccessForm from "./EarlyAccessForm";
 import Faq from "./Faq";
 import { Circuit, Coin, Floor, FloatingBits, MarkSprite, RingScene } from "./Scene";
-import { GitHubLogo, Icon, Mark, XLogo } from "./icons";
+import { GitHubLogo, Icon, Mark, XLogo } from "../icons";
 import { cx, vars } from "./ui";
 import {
   ABOUT_FACTS,
@@ -25,21 +24,6 @@ import {
   STEPS,
   type Feature,
 } from "./content";
-
-/* Futuristic display face for headings, geometric sans for body. Mono labels use the
-   JetBrains Mono variable the root layout already provides. */
-const display = Unbounded({
-  subsets: ["latin", "latin-ext"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-display",
-  display: "swap",
-});
-const body = Sora({
-  subsets: ["latin", "latin-ext"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-body",
-  display: "swap",
-});
 
 /* ---------- small building blocks ---------- */
 
@@ -204,7 +188,7 @@ export default function Landing() {
   );
 
   return (
-    <LandingMotion className={cx(s.root, display.variable, body.variable)}>
+    <LandingMotion className={s.root}>
       <MarkSprite />
       <Header />
 

@@ -1,0 +1,1 @@
+Fulfil: pay in stablecoins, deliver local currency. Escrow-backed payouts, released only after the payment is verified.

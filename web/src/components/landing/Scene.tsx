@@ -182,7 +182,7 @@ function Ring({
             data-angle={angle}
             style={{ width: w, height: h, left: round(-w / 2), top: y - h / 2, transform: `rotateY(${angle}deg) translateZ(${r}px)` }}
           >
-            <div className={cx(s.face, s.out)}>
+            <div className={cx(s.face, s.out)} data-out="">
               <Badge item={item} panelHeight={h} />
             </div>
             <div className={cx(s.face, s.inner)} data-inner="" />
@@ -211,7 +211,7 @@ export function RingScene() {
           <div className={s.baseEdge} style={flat(low.r, low.h / 2, 60)} />
           <Ring name="spinLow" ring={low} items={LOW_ITEMS} initialSpin={0} />
           <div className={s.lid} style={flat(low.r, lowTop, -4)} />
-          <div className={s.coreGlow} />
+          <div className={s.coreGlow} data-fx="coreGlow" />
           <div className={s.streaks} data-fx="streaks">
             {STREAKS.map((st, i) => (
               <i
@@ -261,7 +261,7 @@ export function Floor() {
   const rays = Array.from({ length: 29 }, (_, k) => k - 14);
   const rows = Array.from({ length: 6 }, (_, k) => round(Math.pow((k + 1) / 7, 1.8) * 600));
   return (
-    <svg className={s.floor} viewBox="0 0 2400 600" preserveAspectRatio="none" aria-hidden="true">
+    <svg className={s.floor} data-fx="floor" viewBox="0 0 2400 600" preserveAspectRatio="none" aria-hidden="true">
       {rays.map((i) => (
         <line
           key={`r${i}`}

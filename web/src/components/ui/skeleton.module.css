@@ -1,0 +1,67 @@
+/*
+ * Loading placeholders. Every block paints the same viewport-fixed gradient, so one
+ * soft light band sweeps across the whole page at once instead of each block
+ * flashing on its own. The band carries a hint of the brand lime.
+ */
+.block {
+  background-color: rgba(255, 255, 255, 0.05);
+  background-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 40%,
+    rgba(255, 255, 255, 0.06) 46%,
+    rgba(207, 255, 138, 0.09) 50%,
+    rgba(255, 255, 255, 0.06) 54%,
+    transparent 60%,
+    transparent 100%
+  );
+  background-size: 250vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation:
+    sweep 2s cubic-bezier(0.45, 0, 0.25, 1) infinite,
+    breathe 2s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from {
+    background-position: -140vw 0;
+  }
+  to {
+    background-position: -10vw 0;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+/* sections of a page skeleton fade in one after another */
+.enter {
+  animation: enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block,
+  .enter {
+    animation: none;
+  }
+}

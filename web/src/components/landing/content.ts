@@ -2,7 +2,7 @@
  * Copy and navigation for the landing page. Protocol claims here match what
  * contracts/src/FulfilEscrow.sol actually enforces; keep them in step.
  */
-import type { IconName } from "./icons";
+import type { IconName } from "../icons";
 
 export const LINKS = {
   challenge: "https://qday.io/builder-challenge",

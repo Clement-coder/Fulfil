@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import s from "./landing.module.css";
 import { LINKS, NAV, SECTION_IDS, type MenuLink, type NavEntry } from "./content";
-import { Icon, Mark } from "./icons";
+import { Icon, Mark } from "../icons";
 import { useLandingNav } from "./LandingMotion";
 import { cx, vars } from "./ui";
 
