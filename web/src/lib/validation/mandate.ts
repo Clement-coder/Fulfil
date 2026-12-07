@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isAddressEqual, type Address } from "viem";
 import { MAX_MANDATE_MS } from "../fulfil/mandate";
 import { RAILS } from "../fulfil/types";
-import { addressSchema, tusd8AmountSchema } from "./common";
+import { addressSchema, usdcAmountSchema } from "./common";
 
 /**
  * Agent mandate form. `expiresAt` comes from a datetime-local input.
@@ -13,8 +13,8 @@ export function mandateSchema(owner: Address, now: number) {
   return z
     .object({
       agent: addressSchema.refine((a) => !isAddressEqual(a, owner), "Use a different address from your own wallet"),
-      perPaymentCap: tusd8AmountSchema(),
-      dailyCap: tusd8AmountSchema(),
+      perPaymentCap: usdcAmountSchema(),
+      dailyCap: usdcAmountSchema(),
       allowedRails: z.array(z.enum(RAILS)).min(1, "Allow at least one payout method"),
       expiresAt: z
         .string()
@@ -27,7 +27,7 @@ export function mandateSchema(owner: Address, now: number) {
             .refine((t) => t > now, "Choose a date in the future")
             .refine((t) => t <= now + MAX_MANDATE_MS, "Choose a date within 90 days"),
         ),
-      manualConfirmAbove: z.union([z.literal("").transform(() => null), tusd8AmountSchema()]),
+      manualConfirmAbove: z.union([z.literal("").transform(() => null), usdcAmountSchema()]),
     })
     .superRefine((v, ctx) => {
       if (v.dailyCap < v.perPaymentCap) {

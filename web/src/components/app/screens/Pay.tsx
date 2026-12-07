@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { TUSD8 } from "@/lib/chain";
-import { formatDateTime, formatDuration, formatNgn, formatTusd8, maskAccount } from "@/lib/format";
+import { USDC } from "@/lib/chain";
+import { formatDateTime, formatDuration, formatNgn, formatUsdc, maskAccount } from "@/lib/format";
 import { getQuote } from "@/lib/fulfil/quote";
 import { useFulfil, useFulfilAction, useNow, useSimulatedBank, useWalletBalances } from "@/lib/fulfil/react";
 import { CURRENCIES, ENABLED_CURRENCIES, RAIL_LABEL, RAILS, type Quote } from "@/lib/fulfil/types";
@@ -57,7 +57,7 @@ export default function PayScreen() {
         n="02"
         kicker="Send money"
         title="Send a payment"
-        lede="Send naira to any Nigerian bank account. Your tUSD8 stays locked until we have proof the money arrived."
+        lede="Send naira to any Nigerian bank account. Your USDC stays locked until we have proof the money arrived."
       />
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card className="animate-rise p-5 sm:p-7">
@@ -279,10 +279,10 @@ function ReviewStep({
 
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[22px] bg-white/[.07] sm:grid-cols-2">
         <QuoteCell label="They receive" value={formatNgn(quote.localAmount)} big />
-        <QuoteCell label="You pay" value={`${formatTusd8(quote.lockAmount)} ${TUSD8.symbol}`} big accent />
-        <QuoteCell label="Exchange rate" value={`${formatNgn(quote.rate)} per tUSD8`} />
-        <QuoteCell label="Fee" value={`${formatTusd8(quote.fee)} tUSD8`} />
-        <QuoteCell label="Operator gets after delivery" value={`${formatTusd8(quote.operatorPayout)} tUSD8`} />
+        <QuoteCell label="You pay" value={`${formatUsdc(quote.lockAmount)} ${USDC.symbol}`} big accent />
+        <QuoteCell label="Exchange rate" value={`${formatNgn(quote.rate)} per USDC`} />
+        <QuoteCell label="Fee" value={`${formatUsdc(quote.fee)} USDC`} />
+        <QuoteCell label="Operator gets after delivery" value={`${formatUsdc(quote.operatorPayout)} USDC`} />
         <QuoteCell label="Deadline" value={formatDuration(details.deadlineMinutes)} />
       </div>
 
@@ -321,12 +321,12 @@ function ReviewStep({
       </div>
 
       {lock && !lock.success && (
-        <Banner tone="danger" icon="coin" title="Not enough tUSD8">
-          {lock.error.issues[0]?.message}. Add test tUSD8 to your wallet, or send a smaller amount.
+        <Banner tone="danger" icon="coin" title="Not enough USDC">
+          {lock.error.issues[0]?.message}. Add test USDC to your wallet, or send a smaller amount.
         </Banner>
       )}
       {spendable === undefined && !isLoading && (
-        <Banner tone="warn" title="We couldn’t load your tUSD8 balance">
+        <Banner tone="warn" title="We couldn’t load your USDC balance">
           You can pay once your balance has loaded.
         </Banner>
       )}
@@ -360,7 +360,7 @@ function LockStep({ details, quote, onBack }: { details: PayDetails; quote: Quot
   const client = useFulfil();
   const bank = useSimulatedBank();
   const router = useRouter();
-  const approve = useFulfilAction((amount: bigint) => client.approveTusd8(amount), { success: "tUSD8 approved" });
+  const approve = useFulfilAction((amount: bigint) => client.approveUsdc(amount), { success: "USDC approved" });
   const create = useFulfilAction(
     async () => {
       // raw details stay in the simulated bank; only the hashes go on the intent
@@ -394,19 +394,19 @@ function LockStep({ details, quote, onBack }: { details: PayDetails; quote: Quot
   return (
     <div className="flex flex-col gap-6">
       <p className="text-[14px] font-light leading-[1.7] text-white/60">
-        Two quick steps: approve the tUSD8, then send the payment. Your money stays locked until the payout is proven.
+        Two quick steps: approve the USDC, then send the payment. Your money stays locked until the payout is proven.
       </p>
       <ol className="grid gap-3">
         <TxStep
           n={1}
-          title="Approve tUSD8"
-          body={`Let Fulfil use ${formatTusd8(quote.lockAmount)} tUSD8 from your wallet.`}
+          title="Approve USDC"
+          body={`Let Fulfil use ${formatUsdc(quote.lockAmount)} USDC from your wallet.`}
           status={approve.isPending ? "pending" : approved ? "success" : approve.isError ? "error" : "idle"}
           error={approve.errorInfo}
           txHash={approve.data?.txHash}
           action={
             <Button icon="check" loading={approve.isPending} disabled={approved} onClick={() => approve.run(quote.lockAmount)}>
-              {approve.isError ? "Try again" : "Approve tUSD8"}
+              {approve.isError ? "Try again" : "Approve USDC"}
             </Button>
           }
         />
@@ -510,7 +510,7 @@ function Summary({ form, quote }: { form: UseFormReturn<PayDetailsInput, unknown
     ["Recipient", verifiedName || "—"],
     ["Account", accountNumber?.length === 10 ? `${bankName(bankCode)} ${maskAccount(accountNumber)}` : "—"],
     ["Deadline", Number.isFinite(minutes) && minutes > 0 ? `${formatDuration(minutes)} · ~${formatDateTime(now + minutes * 60_000)}` : "—"],
-    ["You pay", quote ? `${formatTusd8(quote.lockAmount)} tUSD8` : "After the price check"],
+    ["You pay", quote ? `${formatUsdc(quote.lockAmount)} USDC` : "After the price check"],
   ];
   return (
     <aside className="flex flex-col gap-4 xl:sticky xl:top-[100px]">
@@ -532,7 +532,7 @@ function Summary({ form, quote }: { form: UseFormReturn<PayDetailsInput, unknown
         <Kicker>What happens next</Kicker>
         <ol className="mt-4 grid gap-3">
           {[
-            ["lock", "Your tUSD8 is locked safely"],
+            ["lock", "Your USDC is locked safely"],
             ["userCheck", "An operator takes the job"],
             ["bank", "They pay the recipient (simulated)"],
             ["receiptCheck", "We check the proof of payment"],

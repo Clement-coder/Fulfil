@@ -4,7 +4,7 @@ import {
   formatGas,
   formatNgn,
   formatTimeLeft,
-  formatTusd8,
+  formatUsdc,
   formatUnitsFixed,
   maskAccount,
   normalizeName,
@@ -29,10 +29,10 @@ describe("formatUnitsFixed", () => {
 });
 
 describe("money helpers", () => {
-  it("formats tUSD8 with 2–6 decimals", () => {
-    expect(formatTusd8(B(159_481_013))).toBe("159.481013");
-    expect(formatTusd8(B(5_000_000))).toBe("5.00");
-    expect(formatTusd8(B(5_000_000), { symbol: true })).toBe("5.00 tUSD8");
+  it("formats USDC with 2–6 decimals", () => {
+    expect(formatUsdc(B(159_481_013))).toBe("159.481013");
+    expect(formatUsdc(B(5_000_000))).toBe("5.00");
+    expect(formatUsdc(B(5_000_000), { symbol: true })).toBe("5.00 USDC");
   });
   it("formats kobo as naira", () => {
     expect(formatNgn(B(25_000_000))).toBe("₦250,000.00");

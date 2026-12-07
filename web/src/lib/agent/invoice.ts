@@ -6,7 +6,7 @@
  * screen and the policy checks stay deterministic and run on the raw text no
  * matter which parser produced the fields.
  */
-import { formatTusd8, normalizeName } from "../format";
+import { formatUsdc, normalizeName } from "../format";
 import { DAY_MS, remainingDailyCap } from "../fulfil/mandate";
 import { RAIL_LABEL, type Mandate, type RailId } from "../fulfil/types";
 import { SIM_BANKS } from "../rail/simulated-bank";
@@ -122,11 +122,11 @@ export interface PolicyInput {
   bankAccountName: string | null;
   /** Recipient already on the owner's approved list. */
   approvedRecipient: boolean;
-  /** tUSD8 the payment would lock. */
+  /** USDC the payment would lock. */
   amount: bigint;
   rail: RailId;
   mandate: Mandate | null;
-  /** tUSD8 already used under this mandate in the last 24 h. */
+  /** USDC already used under this mandate in the last 24 h. */
   usage: bigint;
   flags: InvoiceFlag[];
   now: number;
@@ -138,7 +138,7 @@ export interface PolicyResult {
   reasons: string[];
 }
 
-const tusd = (v: bigint) => `${formatTusd8(v)} tUSD8`;
+const tusd = (v: bigint) => `${formatUsdc(v)} USDC`;
 
 export function runPolicyChecks(input: PolicyInput): PolicyResult {
   const { mandate, amount, usage, now } = input;

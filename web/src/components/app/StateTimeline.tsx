@@ -37,7 +37,7 @@ export function buildSteps(intent: Intent, payout: PayoutRecord | null, now: num
       title: "Payment created",
       state: "done",
       at: intent.createdAt,
-      detail: intent.agent ? `Set up by your AI assistant (${shortHex(intent.agent)})` : "Your tUSD8 is locked safely",
+      detail: intent.agent ? `Set up by your AI assistant (${shortHex(intent.agent)})` : "Your USDC is locked safely",
     },
     {
       key: "matched",

@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { isAddressEqual, type Hex } from "viem";
 import { useAccount } from "wagmi";
-import { formatDateTime, formatNgn, formatTusd8, shortHex } from "@/lib/format";
+import { formatDateTime, formatNgn, formatUsdc, shortHex } from "@/lib/format";
 import {
   useBeneficiary,
   useFulfil,
@@ -75,7 +75,7 @@ function IntentView({ intent }: { intent: Intent }) {
   const confirm = useFulfilAction(() => client.confirmDelivery(intent.id), { success: "Thanks for confirming", successDetail: "The payment is complete and the operator has been paid." });
   const release = useFulfilAction(() => client.release(intent.id), { success: "Payment completed", successDetail: "The operator has been paid." });
   const refund = useFulfilAction(() => client.refundExpired(intent.id), { success: "Refunded", successDetail: "Your money is back, and the operator lost part of their deposit." });
-  const cancel = useFulfilAction(() => client.cancelIntent(intent.id), { success: "Payment cancelled", successDetail: "Your tUSD8 is unlocked again." });
+  const cancel = useFulfilAction(() => client.cancelIntent(intent.id), { success: "Payment cancelled", successDetail: "Your USDC is unlocked again." });
 
   const actions = [
     isPayer && s === "ProofSubmitted" && (
@@ -132,8 +132,8 @@ function IntentView({ intent }: { intent: Intent }) {
           <div className="min-w-0">
             <Kicker>Payment</Kicker>
             <p className="mt-4 font-display text-[clamp(30px,4vw,52px)] leading-none tracking-[-0.04em] text-white">
-              {formatTusd8(intent.amount, { maxDecimals: 2 })}
-              <span className="ml-2 font-sans text-[15px] tracking-normal text-white/45">tUSD8</span>
+              {formatUsdc(intent.amount, { maxDecimals: 2 })}
+              <span className="ml-2 font-sans text-[15px] tracking-normal text-white/45">USDC</span>
             </p>
             <p className="mt-3 text-[14px] text-white/60">
               {formatNgn(intent.localAmount)} to <BeneficiaryInline name={beneficiary?.accountName} />
@@ -168,8 +168,8 @@ function IntentView({ intent }: { intent: Intent }) {
                 <BeneficiaryLabel hash={intent.beneficiaryHash} withName />
               </Row>
               <Row k="Paid by">{RAIL_LABEL[intent.rail]}</Row>
-              <Row k="Exchange rate">{formatNgn(intent.rate)} per tUSD8</Row>
-              <Row k="Fee">{formatTusd8(intent.fee)} tUSD8</Row>
+              <Row k="Exchange rate">{formatNgn(intent.rate)} per USDC</Row>
+              <Row k="Fee">{formatUsdc(intent.fee)} USDC</Row>
               <Row k="Sent by">
                 <span className="font-mono text-[12.5px]">{shortHex(intent.payer)}</span>
                 {isPayer && <span className="ml-2 text-[11px] text-lime">you</span>}
@@ -183,7 +183,7 @@ function IntentView({ intent }: { intent: Intent }) {
                 {intent.operator ? <span className="font-mono text-[12.5px]">{shortHex(intent.operator)}</span> : <span className="text-white/40">Not taken yet</span>}
               </Row>
               <Row k="Deadline">{formatDateTime(intent.deadline)}</Row>
-              {intent.penalty > BigInt(0) && <Row k="Operator penalty">{formatTusd8(intent.penalty)} tUSD8</Row>}
+              {intent.penalty > BigInt(0) && <Row k="Operator penalty">{formatUsdc(intent.penalty)} USDC</Row>}
               <Row k="Private recipient ID">
                 <span className="font-mono text-[11.5px] text-white/60" title={intent.beneficiaryHash}>
                   {shortHex(intent.beneficiaryHash, 10, 8)}
@@ -211,7 +211,7 @@ function IntentView({ intent }: { intent: Intent }) {
           setConfirmCancel(false);
         }}
       >
-        No operator has taken it yet, so your {formatTusd8(intent.amount)} tUSD8 will be unlocked. You can’t undo this.
+        No operator has taken it yet, so your {formatUsdc(intent.amount)} USDC will be unlocked. You can’t undo this.
       </ConfirmDialog>
     </div>
   );
@@ -302,7 +302,7 @@ function ReceiptChecks({ intent, receipt }: { intent: Intent; receipt: SignedRec
 /* ---------- transactions ---------- */
 
 const ACTION_LABEL: Record<IntentAction, string> = {
-  approved: "tUSD8 approved",
+  approved: "USDC approved",
   created: "Payment sent",
   accepted: "Operator took the job",
   receiptSubmitted: "Proof of payment added",

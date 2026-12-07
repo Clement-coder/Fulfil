@@ -1,4 +1,4 @@
-import { TUSD8 } from "./chain";
+import { USDC } from "./chain";
 
 const TEN = BigInt(10);
 
@@ -26,10 +26,10 @@ export function formatUnitsFixed(
   return `${negative ? "-" : ""}${group(intPart)}${frac ? `.${frac}` : ""}`;
 }
 
-/** tUSD8 (6 decimals) → "1,250.5" (2–6 decimals). */
-export function formatTusd8(value: bigint, { symbol = false, maxDecimals = 6 } = {}): string {
-  const s = formatUnitsFixed(value, TUSD8.decimals, { minDecimals: 2, maxDecimals });
-  return symbol ? `${s} tUSD8` : s;
+/** USDC (6 decimals) → "1,250.5" (2–6 decimals). */
+export function formatUsdc(value: bigint, { symbol = false, maxDecimals = 6 } = {}): string {
+  const s = formatUnitsFixed(value, USDC.decimals, { minDecimals: 2, maxDecimals });
+  return symbol ? `${s} USDC` : s;
 }
 
 /** Kobo → "₦250,000.00". */

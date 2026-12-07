@@ -9,17 +9,50 @@ import { parse, stringify, type StorageLike } from "../storage";
 import type { Currency, Intent, SignedReceipt } from "../fulfil/types";
 
 export const SIM_BANKS = [
-  { code: "058", name: "GTBank" },
   { code: "044", name: "Access Bank" },
+  { code: "063", name: "Access Bank (Diamond)" },
+  { code: "023", name: "Citibank Nigeria" },
+  { code: "050", name: "Ecobank Nigeria" },
+  { code: "070", name: "Fidelity Bank" },
+  { code: "011", name: "First Bank of Nigeria" },
+  { code: "214", name: "First City Monument Bank (FCMB)" },
+  { code: "058", name: "Guaranty Trust Bank (GTBank)" },
+  { code: "030", name: "Heritage Bank" },
+  { code: "301", name: "Jaiz Bank" },
+  { code: "082", name: "Keystone Bank" },
+  { code: "526", name: "Parallex Bank" },
+  { code: "076", name: "Polaris Bank" },
+  { code: "101", name: "Providus Bank" },
+  { code: "125", name: "Rubies MFB" },
+  { code: "221", name: "Stanbic IBTC Bank" },
+  { code: "068", name: "Standard Chartered Bank" },
+  { code: "232", name: "Sterling Bank" },
+  { code: "100", name: "Suntrust Bank" },
+  { code: "102", name: "Titan Trust Bank" },
+  { code: "032", name: "Union Bank of Nigeria" },
+  { code: "033", name: "United Bank for Africa (UBA)" },
+  { code: "215", name: "Unity Bank" },
+  { code: "035", name: "Wema Bank" },
   { code: "057", name: "Zenith Bank" },
-  { code: "033", name: "UBA" },
-  { code: "011", name: "First Bank" },
-  { code: "50211", name: "Kuda" },
+  { code: "303", name: "Lotus Bank" },
+  { code: "108", name: "SunTrust Bank" },
+  { code: "327", name: "Paga" },
+  { code: "50515", name: "Moniepoint MFB" },
+  { code: "50211", name: "Kuda Bank" },
+  { code: "566", name: "VFD Microfinance Bank" },
+  { code: "999992", name: "OPay" },
+  { code: "999991", name: "PalmPay" },
+  { code: "120001", name: "9 Payment Service Bank (9PSB)" },
+  { code: "110072", name: "Hope PSB" },
+  { code: "120002", name: "MTN MoMo PSB" },
+  { code: "305", name: "Globus Bank" },
+  { code: "51211", name: "Sparkle Microfinance Bank" },
+  { code: "090267", name: "Kredi Bank" },
 ] as const;
 
 export type BankCode = (typeof SIM_BANKS)[number]["code"];
 
-/** The simulated account directory. Any other bank/account pair fails lookup. */
+/** The simulated account directory (known demo accounts). */
 const DIRECTORY: Record<string, string> = {
   "058:0123456789": "ADAEZE OKAFOR",
   "044:2034567891": "TUNDE BAKARE",
@@ -28,7 +61,24 @@ const DIRECTORY: Record<string, string> = {
   "011:3045678912": "IBRAHIM MUSA",
   "50211:2001122334": "NGOZI NNAMDI",
   "057:2098765431": "QUICKPAY VENTURES LTD",
+  "999992:8123456789": "OPAY USER DEMO",
+  "999991:9012345678": "PALMPAY USER DEMO",
 };
+
+const DEMO_NAMES = [
+  "ADAEZE OKAFOR",
+  "TUNDE BAKARE",
+  "CHIDINMA EZE",
+  "OLUWASEUN ADEYEMI",
+  "IBRAHIM MUSA",
+  "NGOZI NNAMDI",
+  "QUICKPAY VENTURES LTD",
+  "EMEKA JOHNSON",
+  "FATIMA ABDULLAHI",
+  "BOLA TINUBU (DEMO)",
+  "CHIOMA ONYEKA",
+  "YUSUF GARBA",
+];
 
 /** Sample accounts shown as hints in the UI so demos can find a valid account. */
 export const SAMPLE_ACCOUNTS = Object.entries(DIRECTORY).map(([key, name]) => {
@@ -39,7 +89,20 @@ export const SAMPLE_ACCOUNTS = Object.entries(DIRECTORY).map(([key, name]) => {
 export const bankName = (code: string) => SIM_BANKS.find((b) => b.code === code)?.name ?? `Bank ${code}`;
 
 export function findAccountName(bankCode: string, accountNumber: string): string | null {
-  return DIRECTORY[`${bankCode}:${accountNumber}`] ?? null;
+  const key = `${bankCode}:${accountNumber}`;
+  if (DIRECTORY[key]) return DIRECTORY[key];
+  // Simulated: any valid 10-digit account number resolves to a deterministic demo name.
+  if (/^\d{10}$/.test(accountNumber)) {
+    const h = BigInt(
+      "0x" +
+        Array.from(new TextEncoder().encode(key))
+          .reduce((acc, b) => acc + b.toString(16).padStart(2, "0"), "")
+          .slice(0, 16),
+    );
+    const idx = Number(h % BigInt(DEMO_NAMES.length));
+    return DEMO_NAMES[Math.abs(idx)] ?? "ACCOUNT HOLDER";
+  }
+  return null;
 }
 
 /** Simulated name enquiry, with latency so the UI shows its loading state. */

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { getAddress, isAddress, parseUnits, type Address } from "viem";
-import { TUSD8 } from "../chain";
+import { USDC } from "../chain";
 
-export const MAX_TUSD8 = parseUnits("1000000", TUSD8.decimals);
+export const MAX_USDC = parseUnits("1000000", USDC.decimals);
 export const MIN_NGN_KOBO = parseUnits("100", 2);
 export const MAX_NGN_KOBO = parseUnits("5000000", 2);
 
@@ -22,19 +22,19 @@ export const addressSchema = z
   .transform((v) => getAddress(v) as Address);
 
 /**
- * tUSD8 amount typed as a decimal string → bigint minor units (6 decimals).
+ * USDC amount typed as a decimal string → bigint minor units (6 decimals).
  * `max` adds a balance/availability ceiling with its own message.
  */
-export function tusd8AmountSchema({ max, maxMessage = "That’s more than you have" }: { max?: bigint; maxMessage?: string } = {}) {
+export function usdcAmountSchema({ max, maxMessage = "That’s more than you have" }: { max?: bigint; maxMessage?: string } = {}) {
   return z
     .preprocess(stripCommas, z.string().min(1, "Enter an amount"))
     .pipe(z.string().regex(/^\d+(\.\d{1,6})?$/, "Enter a number, like 25 or 25.5"))
-    .transform((v) => parseUnits(v, TUSD8.decimals))
+    .transform((v) => parseUnits(v, USDC.decimals))
     .pipe(
       z
         .bigint()
         .positive("Enter an amount above zero")
-        .max(MAX_TUSD8, "Maximum is 1,000,000 tUSD8")
+        .max(MAX_USDC, "Maximum is 1,000,000 USDC")
         .refine((v) => max === undefined || v <= max, maxMessage),
     );
 }

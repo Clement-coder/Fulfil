@@ -2,7 +2,7 @@
  * MockFulfilClient: a localStorage-backed stand-in for the FulfilEscrow contract.
  * It enforces the same rules the contract will and throws the same typed errors,
  * so every screen and demo scene works before deployment. Nothing here moves real
- * tUSD8, and every tx hash it returns is a mock hash (never an explorer link).
+ * USDC, and every tx hash it returns is a mock hash (never an explorer link).
  */
 import { encodePacked, getAddress, isAddressEqual, keccak256, type Address, type Hex } from "viem";
 import { defaultStorage, parse, stringify, type StorageLike } from "../storage";
@@ -223,7 +223,7 @@ export class MockFulfilClient implements FulfilClient {
 
   /* ---------- token ---------- */
 
-  async approveTusd8(amount: bigint): Promise<TxResult> {
+  async approveUsdc(amount: bigint): Promise<TxResult> {
     const me = this.me();
     if (amount < ZERO) throw new FulfilError("InvalidInput", "The amount can’t be negative.");
     return this.transact((state) => {
@@ -242,7 +242,7 @@ export class MockFulfilClient implements FulfilClient {
 
     const allowance = state.allowances[payer] ?? ZERO;
     if (allowance < input.amount) {
-      throw new FulfilError("InsufficientAllowance", "Approve the tUSD8 first, then send the payment.");
+      throw new FulfilError("InsufficientAllowance", "Approve the USDC first, then send the payment.");
     }
     state.allowances[payer] = allowance - input.amount;
 

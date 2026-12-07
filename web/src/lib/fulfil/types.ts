@@ -62,15 +62,15 @@ export interface Intent {
   /** The agent that created it under a mandate, or null when the payer created it directly. */
   agent: Address | null;
   operator: Address | null;
-  /** tUSD8 locked in escrow, 6-decimal minor units (principal + fee). */
+  /** USDC locked in escrow, 6-decimal minor units (principal + fee). */
   amount: bigint;
   /** Local-currency minor units the beneficiary should receive (kobo for NGN). */
   localAmount: bigint;
   currency: Currency;
   rail: RailId;
-  /** Local minor units per 1 tUSD8 at quote time (kobo per tUSD8). */
+  /** Local minor units per 1 USDC at quote time (kobo per USDC). */
   rate: bigint;
-  /** Operator fee inside `amount`, tUSD8 minor units. */
+  /** Operator fee inside `amount`, USDC minor units. */
   fee: bigint;
   /** keccak256(salt ‖ bankCode ‖ accountNumber). Raw details never live on the intent. */
   beneficiaryHash: Hex;
@@ -93,7 +93,7 @@ export interface OperatorStats {
   completed: number;
   refunded: number;
   active: number;
-  /** Total tUSD8 released to this operator. */
+  /** Total USDC released to this operator. */
   volume: bigint;
   /** Total bond penalties taken. */
   penalties: bigint;
@@ -126,9 +126,9 @@ export interface Quote {
   rate: bigint;
   principal: bigint;
   fee: bigint;
-  /** tUSD8 the payer locks: principal + fee. */
+  /** USDC the payer locks: principal + fee. */
   lockAmount: bigint;
-  /** tUSD8 the operator receives on release. */
+  /** USDC the operator receives on release. */
   operatorPayout: bigint;
   createdAt: number;
   expiresAt: number;

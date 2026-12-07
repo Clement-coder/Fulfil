@@ -51,7 +51,7 @@ function intentInput(overrides: Partial<CreateIntentInput> = {}): CreateIntentIn
 
 async function openIntent(overrides: Partial<CreateIntentInput> = {}): Promise<Hex> {
   const input = intentInput(overrides);
-  await payer.approveTusd8(input.amount);
+  await payer.approveUsdc(input.amount);
   return (await payer.createIntent(input)).id;
 }
 
@@ -126,18 +126,18 @@ describe("creation rules", () => {
   it("requires an approval covering the amount", async () => {
     await expectCode(payer.createIntent(intentInput()), "InsufficientAllowance");
     const input = intentInput();
-    await payer.approveTusd8(input.amount);
+    await payer.approveUsdc(input.amount);
     await payer.createIntent(input);
     expect(await payer.allowance(PAYER)).toBe(BigInt(0));
   });
   it("rejects a deadline in the past", async () => {
     const input = intentInput({ deadline: wall });
-    await payer.approveTusd8(input.amount);
+    await payer.approveUsdc(input.amount);
     await expectCode(payer.createIntent(input), "DeadlinePassed");
   });
   it("rejects currencies without a rail", async () => {
     const input = intentInput({ currency: "KES" });
-    await payer.approveTusd8(input.amount);
+    await payer.approveUsdc(input.amount);
     await expectCode(payer.createIntent(input), "InvalidInput");
   });
   it("requires a connected account", async () => {
@@ -271,7 +271,7 @@ describe("mandates (agent path)", () => {
     });
   const agentCreate = async (over: Partial<CreateIntentInput> = {}) => {
     const input = intentInput(over);
-    await payer.approveTusd8(input.amount);
+    await payer.approveUsdc(input.amount);
     return agent.createIntentFor(PAYER, input);
   };
 
@@ -295,7 +295,7 @@ describe("mandates (agent path)", () => {
   });
   it("enforces the rolling daily cap", async () => {
     await setMandate();
-    await agentCreate(); // ~159.5 tUSD8
+    await agentCreate(); // ~159.5 USDC
     await agentCreate();
     await agentCreate();
     await expectCode(agentCreate(), "DailyCapExceeded");

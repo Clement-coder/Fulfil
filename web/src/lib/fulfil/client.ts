@@ -2,7 +2,7 @@ import type { Address, Hex } from "viem";
 import type { Currency, Intent, IntentState, Mandate, Operator, RailId, SignedReceipt } from "./types";
 
 export interface CreateIntentInput {
-  /** tUSD8 to lock (principal + fee), 6-decimal minor units. */
+  /** USDC to lock (principal + fee), 6-decimal minor units. */
   amount: bigint;
   /** Local-currency minor units for the beneficiary. */
   localAmount: bigint;
@@ -46,8 +46,8 @@ export interface FulfilClient {
 
   getIntent(id: Hex): Promise<Intent | null>;
   listIntents(filter: IntentFilter): Promise<Intent[]>;
-  /** ERC-20 approve so the escrow can pull tUSD8. Not in the original interface sketch, but the Lock funds step needs it. */
-  approveTusd8(amount: bigint): Promise<TxResult>;
+  /** ERC-20 approve so the escrow can pull USDC. Not in the original interface sketch, but the Lock funds step needs it. */
+  approveUsdc(amount: bigint): Promise<TxResult>;
   allowance(owner: Address): Promise<bigint>;
   createIntent(input: CreateIntentInput): Promise<{ id: Hex; txHash: Hex }>;
   /** Agent path: the current account acts for `owner` and the owner's mandate is enforced. */

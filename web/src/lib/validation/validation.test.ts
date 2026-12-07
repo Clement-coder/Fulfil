@@ -6,7 +6,7 @@ import {
   bankCodeSchema,
   deadlineMinutesSchema,
   ngnAmountSchema,
-  tusd8AmountSchema,
+  usdcAmountSchema,
 } from "./common";
 import { lockAmountSchema, payDetailsSchema, reviewSchema } from "./pay";
 import { mandateSchema } from "./mandate";
@@ -31,8 +31,8 @@ describe("addressSchema", () => {
   });
 });
 
-describe("tusd8AmountSchema", () => {
-  const s = tusd8AmountSchema();
+describe("usdcAmountSchema", () => {
+  const s = usdcAmountSchema();
   it("parses to 6-decimal bigint", () => {
     expect(s.parse("12.5")).toBe(t("12.5"));
     expect(s.parse("1,000")).toBe(t("1000"));
@@ -46,7 +46,7 @@ describe("tusd8AmountSchema", () => {
     expect(s.safeParse("-1").success).toBe(false);
   });
   it("enforces a balance ceiling", () => {
-    const withMax = tusd8AmountSchema({ max: t("10") });
+    const withMax = usdcAmountSchema({ max: t("10") });
     expect(withMax.safeParse("10").success).toBe(true);
     expect(firstError(withMax.safeParse("10.01"))).toBe("That’s more than you have");
   });

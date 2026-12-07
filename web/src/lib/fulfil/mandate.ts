@@ -5,7 +5,7 @@ import type { Intent, Mandate, RailId } from "./types";
 export const DAY_MS = 86_400_000;
 export const MAX_MANDATE_MS = 90 * DAY_MS;
 
-/** tUSD8 an agent has committed for `owner` in the rolling 24 h before `now` (cancelled intents excluded). */
+/** USDC an agent has committed for `owner` in the rolling 24 h before `now` (cancelled intents excluded). */
 export function mandateUsage(intents: Intent[], owner: Address, agent: Address, now: number): bigint {
   return intents
     .filter(

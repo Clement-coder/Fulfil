@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAccount } from "wagmi";
 import { getAddress, isAddressEqual, type Address } from "viem";
 import { parseInvoice, runPolicyChecks, SAMPLE_INVOICES, type ExtractedInvoice } from "@/lib/agent/invoice";
-import { formatNgn, formatTusd8, maskAccount, shortHex } from "@/lib/format";
+import { formatNgn, formatUsdc, maskAccount, shortHex } from "@/lib/format";
 import { mandateUsage } from "@/lib/fulfil/mandate";
 import { getQuote } from "@/lib/fulfil/quote";
 import {
@@ -273,7 +273,7 @@ function Proposal({ owner, invoice }: { owner: Address; invoice: ExtractedInvoic
             The AI can only pay within limits you choose: how much per payment, how much per day, and until when.
           </Banner>
         ) : (
-          <Field label="AI spending limit" htmlFor="inv-agent" hint={mandate ? `Up to ${formatTusd8(mandate.perPaymentCap, { maxDecimals: 2 })} tUSD8 per payment · ${formatTusd8(mandate.dailyCap, { maxDecimals: 2 })} tUSD8 per day` : undefined}>
+          <Field label="AI spending limit" htmlFor="inv-agent" hint={mandate ? `Up to ${formatUsdc(mandate.perPaymentCap, { maxDecimals: 2 })} USDC per payment · ${formatUsdc(mandate.dailyCap, { maxDecimals: 2 })} USDC per day` : undefined}>
             <Select id="inv-agent" value={mandate?.agent ?? ""} onChange={(e) => setAgent(e.target.value)}>
               {activeMandates.map((m) => (
                 <option key={m.agent} value={m.agent}>
@@ -371,7 +371,7 @@ function LockCard({
   const router = useRouter();
   const { recipients } = useApprovedRecipients(owner);
 
-  const approve = useFulfilAction((amount: bigint) => client.approveTusd8(amount), { success: "tUSD8 approved" });
+  const approve = useFulfilAction((amount: bigint) => client.approveUsdc(amount), { success: "USDC approved" });
   const create = useFulfilAction(
     async () => {
       // reuse an approved recipient's salt so the beneficiary hash stays stable for them
@@ -404,11 +404,11 @@ function LockCard({
         <StepIndicator steps={["Approve", "Send"]} current={create.data ? 2 : approve.isSuccess ? 1 : 0} />
       </div>
       <p className="text-[13.5px] text-white/60">
-        You’ll pay <span className="text-white">{formatTusd8(quoteLock)} tUSD8</span> so they get {formatNgn(localAmount)} within 1 hour. You approve the tUSD8, then the AI sends the payment within your limits.
+        You’ll pay <span className="text-white">{formatUsdc(quoteLock)} USDC</span> so they get {formatNgn(localAmount)} within 1 hour. You approve the USDC, then the AI sends the payment within your limits.
       </p>
       {lockError && (
         <div className="mt-4">
-          <Banner tone="danger" icon="coin" title="Not enough tUSD8">
+          <Banner tone="danger" icon="coin" title="Not enough USDC">
             {lockError}
           </Banner>
         </div>
@@ -420,7 +420,7 @@ function LockCard({
       )}
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
         <Button variant={approve.isSuccess ? "secondary" : "primary"} icon="check" loading={approve.isPending} disabled={!ready || approve.isSuccess} onClick={() => approve.run(quoteLock)}>
-          {approve.isSuccess ? "Approved" : "Approve tUSD8"}
+          {approve.isSuccess ? "Approved" : "Approve USDC"}
         </Button>
         <Button icon="chipSpark" loading={create.isPending} disabled={!ready || !approve.isSuccess || !!create.data} onClick={() => create.run()}>
           Send payment

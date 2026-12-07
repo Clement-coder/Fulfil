@@ -23,12 +23,12 @@ const ico = (icon: IconName, square = false): RingItem => ({ kind: "icon", icon,
 export const LOW_ITEMS: RingItem[] = [
   cur("₦", "NGN", 44), ico("bank"), cur("KSh", "KES", 32), ico("receipt", true),
   cur("₵", "GHS", 44), ico("shield"), cur("€", "EUR", 44), ico("phone", true),
-  cur("₱", "PHP", 44), ico("bolt"), cur("$", "tUSD8", 44), ico("globe", true),
+  cur("₱", "PHP", 44), ico("bolt"), cur("$", "USDC", 44), ico("globe", true),
   cur("₦", "NGN", 44), ico("lock"), cur("€", "EUR", 44), ico("receipt"),
 ];
 
 export const HIGH_ITEMS: RingItem[] = [
-  cur("$", "tUSD8", 36), ico("shield"), cur("₦", "NGN", 36), ico("receipt"),
+  cur("$", "USDC", 36), ico("shield"), cur("₦", "NGN", 36), ico("receipt"),
   cur("€", "EUR", 36), ico("bank", true), cur("₵", "GHS", 36), ico("phone"),
   cur("₱", "PHP", 36), ico("bolt"), cur("KSh", "KES", 26), ico("lock", true),
 ];

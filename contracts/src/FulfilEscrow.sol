@@ -39,6 +39,7 @@ contract FulfilEscrow {
         uint64 challengeEndsAt;
         IntentStatus status;
         bytes32 receiptHash;
+        uint256 mandateId;
     }
 
     struct Mandate {
@@ -75,6 +76,8 @@ contract FulfilEscrow {
 
     mapping(bytes32 => Intent) private _intents;
     mapping(uint256 => Mandate) public mandates;
+    /** Fast lookup from payer + agent to the mandate they agreed on. */
+    mapping(address => mapping(address => uint256)) public mandateIdOf;
     mapping(address => Operator) public operators;
     mapping(bytes32 => bool) public usedReceiptHash;
 
@@ -279,6 +282,7 @@ contract FulfilEscrow {
             expiresAt: expiresAt,
             revoked: false
         });
+        mandateIdOf[msg.sender][agent] = mandateId;
         emit MandateCreated(mandateId, agent, msg.sender, maxPerIntent, maxTotal, expiresAt, block.timestamp);
     }
 
@@ -315,12 +319,14 @@ contract FulfilEscrow {
         if (deadline <= block.timestamp) revert InvalidDeadline();
         if (_intents[bytes32(intentId)].status != IntentStatus.None) revert IntentExists();
 
+        address payer = msg.sender;
         if (mandateId != 0) {
             _validateAndConsumeMandate(mandateId, msg.sender, amount);
+            payer = mandates[mandateId].payer;
         }
 
         _intents[bytes32(intentId)] = Intent({
-            payer: msg.sender,
+            payer: payer,
             operator: address(0),
             token: address(stableToken),
             amount: amount,
@@ -329,12 +335,13 @@ contract FulfilEscrow {
             deadline: deadline,
             challengeEndsAt: 0,
             status: IntentStatus.Created,
-            receiptHash: bytes32(0)
+            receiptHash: bytes32(0),
+            mandateId: mandateId
         });
 
         emit IntentCreated(
             intentId,
-            msg.sender,
+            payer,
             address(0),
             address(stableToken),
             amount,
@@ -350,11 +357,18 @@ contract FulfilEscrow {
         Intent storage it = _intents[bytes32(intentId)];
         if (it.status == IntentStatus.None) revert IntentNotFound();
         if (it.status != IntentStatus.Created) revert BadStatus(it.status, IntentStatus.Created);
-        if (msg.sender != it.payer) revert NotPayer();
 
-        if (!stableToken.transferFrom(msg.sender, address(this), it.amount)) revert TransferFailed();
+        // The payer normally funds their own intent. An agent may fund it under a
+        // live mandate the payer pre-approved; funds still come from the payer.
+        if (msg.sender != it.payer) {
+            if (it.mandateId == 0) revert NotPayer();
+            Mandate storage m = mandates[it.mandateId];
+            if (m.agent != msg.sender || m.revoked || block.timestamp > m.expiresAt) revert NotPayer();
+        }
+
+        if (!stableToken.transferFrom(it.payer, address(this), it.amount)) revert TransferFailed();
         it.status = IntentStatus.Funded;
-        emit IntentFunded(intentId, msg.sender, it.amount, block.timestamp);
+        emit IntentFunded(intentId, it.payer, it.amount, block.timestamp);
     }
 
     function cancelIntent(uint256 intentId) external {
@@ -428,6 +442,15 @@ contract FulfilEscrow {
         emit IntentDisputed(intentId, msg.sender, block.timestamp);
     }
 
+    function _settle(uint256 intentId, Intent storage it) internal {
+        it.status = IntentStatus.Settled;
+        Operator storage op = operators[it.operator];
+        op.reserved -= it.amount;
+
+        if (!stableToken.transfer(it.operator, it.amount)) revert TransferFailed();
+        emit IntentSettled(intentId, it.operator, it.payer, it.amount, it.receiptHash, block.timestamp);
+    }
+
     function releaseToOperator(uint256 intentId) external {
         Intent storage it = _intents[bytes32(intentId)];
         if (it.status == IntentStatus.None) revert IntentNotFound();
@@ -438,12 +461,19 @@ contract FulfilEscrow {
         }
         if (it.status == IntentStatus.Disputed && msg.sender != owner) revert NotOwner();
 
-        it.status = IntentStatus.Settled;
-        Operator storage op = operators[it.operator];
-        op.reserved -= it.amount;
+        _settle(intentId, it);
+    }
 
-        if (!stableToken.transfer(it.operator, it.amount)) revert TransferFailed();
-        emit IntentSettled(intentId, it.operator, it.payer, it.amount, it.receiptHash, block.timestamp);
+    /// @notice Payer confirms the local payout arrived; releases without waiting for the challenge window.
+    function confirmDelivery(uint256 intentId) external {
+        Intent storage it = _intents[bytes32(intentId)];
+        if (it.status == IntentStatus.None) revert IntentNotFound();
+        if (msg.sender != it.payer) revert NotPayer();
+        if (it.receiptHash == bytes32(0)) revert BadStatus(it.status, IntentStatus.Accepted);
+        if (it.status != IntentStatus.Accepted && it.status != IntentStatus.Disputed) {
+            revert BadStatus(it.status, IntentStatus.Accepted);
+        }
+        _settle(intentId, it);
     }
 
     function refundPayer(uint256 intentId) external {
@@ -515,5 +545,10 @@ contract FulfilEscrow {
 
     function getOperator(address opAddr) external view returns (Operator memory) {
         return operators[opAddr];
+    }
+
+    function getMandateFor(address payer, address agent) external view returns (uint256 id, Mandate memory mandate) {
+        id = mandateIdOf[payer][agent];
+        mandate = mandates[id];
     }
 }

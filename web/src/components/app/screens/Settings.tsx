@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAccount } from "wagmi";
 import type { Address } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { formatDateTime, formatTusd8, maskAccount, shortHex } from "@/lib/format";
+import { formatDateTime, formatUsdc, maskAccount, shortHex } from "@/lib/format";
 import { mandateUsage, remainingDailyCap } from "@/lib/fulfil/mandate";
 import { useFulfil, useFulfilAction, useIntents, useMandates, useNow } from "@/lib/fulfil/react";
 import { RAIL_LABEL, RAILS, type Mandate } from "@/lib/fulfil/types";
@@ -127,10 +127,10 @@ function MandateFormCard({ owner }: { owner: Address }) {
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Most per payment" htmlFor="perPaymentCap" error={e.perPaymentCap?.message}>
-            <AmountInput id="perPaymentCap" currency="tUSD8" aria-invalid={!!e.perPaymentCap} {...register("perPaymentCap", { deps: ["dailyCap"] })} />
+            <AmountInput id="perPaymentCap" currency="USDC" aria-invalid={!!e.perPaymentCap} {...register("perPaymentCap", { deps: ["dailyCap"] })} />
           </Field>
           <Field label="Most per day" htmlFor="dailyCap" error={e.dailyCap?.message}>
-            <AmountInput id="dailyCap" currency="tUSD8" aria-invalid={!!e.dailyCap} {...register("dailyCap")} />
+            <AmountInput id="dailyCap" currency="USDC" aria-invalid={!!e.dailyCap} {...register("dailyCap")} />
           </Field>
         </div>
         <Field label="Allowed payout methods" htmlFor="rail-ngn-bank-sim" error={e.allowedRails?.message}>
@@ -145,7 +145,7 @@ function MandateFormCard({ owner }: { owner: Address }) {
             <Input id="expiresAt" type="datetime-local" className="[color-scheme:dark]" aria-invalid={!!e.expiresAt} {...register("expiresAt")} />
           </Field>
           <Field label="Ask me first above" htmlFor="manualConfirmAbove" error={e.manualConfirmAbove?.message} hint="Optional. Bigger payments wait for your OK.">
-            <AmountInput id="manualConfirmAbove" currency="tUSD8" placeholder="None" aria-invalid={!!e.manualConfirmAbove} {...register("manualConfirmAbove")} />
+            <AmountInput id="manualConfirmAbove" currency="USDC" placeholder="None" aria-invalid={!!e.manualConfirmAbove} {...register("manualConfirmAbove")} />
           </Field>
         </div>
         {save.errorInfo && (
@@ -216,10 +216,10 @@ function MandateRow({ mandate }: { mandate: Mandate }) {
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-2 text-[12.5px] sm:grid-cols-4">
         {[
-          ["Per payment", `${formatTusd8(mandate.perPaymentCap, { maxDecimals: 2 })}`],
-          ["Per day", `${formatTusd8(mandate.dailyCap, { maxDecimals: 2 })}`],
-          ["Left today", `${formatTusd8(remainingDailyCap(mandate, usage), { maxDecimals: 2 })}`],
-          ["Ask me above", mandate.manualConfirmAbove === null ? "—" : formatTusd8(mandate.manualConfirmAbove, { maxDecimals: 2 })],
+          ["Per payment", `${formatUsdc(mandate.perPaymentCap, { maxDecimals: 2 })}`],
+          ["Per day", `${formatUsdc(mandate.dailyCap, { maxDecimals: 2 })}`],
+          ["Left today", `${formatUsdc(remainingDailyCap(mandate, usage), { maxDecimals: 2 })}`],
+          ["Ask me above", mandate.manualConfirmAbove === null ? "—" : formatUsdc(mandate.manualConfirmAbove, { maxDecimals: 2 })],
         ].map(([k, v]) => (
           <div key={k} className="rounded-[14px] bg-black/30 p-2.5">
             <dt className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/40">{k}</dt>

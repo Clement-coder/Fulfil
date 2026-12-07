@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { TUSD8 } from "../chain";
-import { formatTusd8 } from "../format";
+import { USDC } from "../chain";
+import { formatUsdc } from "../format";
 import { RAILS } from "../fulfil/types";
-import { accountNumberSchema, bankCodeSchema, deadlineMinutesSchema, MAX_TUSD8, ngnAmountSchema } from "./common";
+import { accountNumberSchema, bankCodeSchema, deadlineMinutesSchema, MAX_USDC, ngnAmountSchema } from "./common";
 
 /** Step 1: details. `verifiedName` is filled by the account lookup, so Continue stays disabled until it succeeds. */
 export function payDetailsSchema(demo?: boolean) {
@@ -27,13 +27,13 @@ export function reviewSchema(now: number) {
   });
 }
 
-/** Step 3: the tUSD8 to lock must fit in what the wallet can spend. */
+/** Step 3: the USDC to lock must fit in what the wallet can spend. */
 export function lockAmountSchema(spendable: bigint) {
   return z
     .bigint()
     .positive("There’s nothing to pay")
-    .max(MAX_TUSD8, "Maximum is 1,000,000 tUSD8")
+    .max(MAX_USDC, "Maximum is 1,000,000 USDC")
     .refine((v) => v <= spendable, {
-      message: `You only have ${formatTusd8(spendable)} ${TUSD8.symbol} available`,
+      message: `You only have ${formatUsdc(spendable)} ${USDC.symbol} available`,
     });
 }

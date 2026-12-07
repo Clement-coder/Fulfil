@@ -240,7 +240,7 @@ export default function Landing() {
               <span className={s.featureKicker}>Verify before release</span>
               <h2>Locked until it’s proven</h2>
               <p>
-                tUSD8 waits in escrow while a bonded operator pays out in local currency. The contract releases it only
+                USDC waits in escrow while a bonded operator pays out in local currency. The contract releases it only
                 when a signed receipt for that exact payout checks out.
               </p>
             </div>
@@ -376,7 +376,7 @@ export default function Landing() {
               <div className={cx(s.routeCard, s.rv)} data-reveal="">
                 <div className={s.routeTitle}>
                   <span>Example route</span>
-                  <span className={s.routePair}>tUSD8 → NGN</span>
+                  <span className={s.routePair}>USDC → NGN</span>
                 </div>
                 <ol className={s.route}>
                   {ROUTE.map((node) => (
@@ -622,7 +622,7 @@ export default function Landing() {
           </div>
           <div className={s.footBottom}>
             <p className={s.legal}>
-              © 2026 Fulfil. Testnet only: tUSD8 is a test token, bank rails shown are simulated, and contracts are
+              © 2026 Fulfil. Testnet only: USDC is a test token, bank rails shown are simulated, and contracts are
               unaudited. Do not use real funds or real bank details.
             </p>
             <a className={s.toTop} href="#top">

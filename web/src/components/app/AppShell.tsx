@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
-import { aevum, TUSD8 } from "@/lib/chain";
-import { formatTusd8, shortHex } from "@/lib/format";
+import { aevum, USDC } from "@/lib/chain";
+import { formatUsdc, shortHex } from "@/lib/format";
 import { useIntents, useWalletBalances } from "@/lib/fulfil/react";
 import { useRole, type Role } from "@/lib/local-store";
 import { useMounted } from "@/lib/hooks/useMounted";
@@ -32,7 +32,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Send money",
     items: [
-      { href: "/app/pay", label: "Send a payment", hint: "Pay a bank account in naira", icon: "send" },
+      { href: "/app/pay/person", label: "Send to a person", hint: "Friends, family, or sellers (NGN bank)", icon: "userCheck" },
+      { href: "/app/pay", label: "Send to bank account", hint: "Pay any bank account in naira", icon: "send" },
       { href: "/app/pay/invoice", label: "Pay an invoice", hint: "AI reads it for you", icon: "chipSpark" },
     ],
   },
@@ -489,13 +490,13 @@ function Breadcrumb({ pathname }: { pathname: string | null }) {
 
 function BalancePill() {
   const { isConnected } = useAccount();
-  const { tusd8, isLoading, isError } = useWalletBalances();
+  const { usdc, isLoading, isError } = useWalletBalances();
   if (!isConnected) return null;
   return (
     <Link
       href="/app"
       className="group hidden h-10 items-center gap-2.5 rounded-[12px] bg-white/[.035] pl-2 pr-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.07)] transition-[background,box-shadow] duration-300 hover:bg-white/[.06] hover:shadow-[inset_0_0_0_1px_rgba(207,255,138,.3)] sm:flex"
-      aria-label="Your tUSD8 balance"
+      aria-label="Your USDC balance"
     >
       <span className="grid size-6 place-items-center rounded-[8px] bg-lime text-[#0b0b0b] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110">
         <Icon name="coin" className="size-3.5" strokeWidth={2} />
@@ -503,9 +504,9 @@ function BalancePill() {
       {isLoading ? (
         <Skeleton className="h-4 w-16" />
       ) : (
-        <span className="font-mono text-[12.5px] text-white">{isError || tusd8 === undefined ? "—" : formatTusd8(tusd8, { maxDecimals: 2 })}</span>
+        <span className="font-mono text-[12.5px] text-white">{isError || usdc === undefined ? "—" : formatUsdc(usdc, { maxDecimals: 2 })}</span>
       )}
-      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/40">{TUSD8.symbol}</span>
+      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/40">{USDC.symbol}</span>
     </Link>
   );
 }
@@ -527,7 +528,7 @@ function ConnectCard() {
             </p>
           </div>
           <ul className="grid gap-2.5 text-[13.5px] text-white/75">
-            {["See your tUSD8 balance", "Send money to a Nigerian bank account", "Everything is on a test network, so no real money moves"].map((t) => (
+            {["See your USDC balance", "Send money to a Nigerian bank account", "Everything is on a test network, so no real money moves"].map((t) => (
               <li key={t} className="flex items-center gap-2.5">
                 <span className="grid size-5 place-items-center rounded-full bg-lime/15 text-lime">
                   <Icon name="check" className="size-3" strokeWidth={2.6} />
@@ -612,7 +613,7 @@ function Footer() {
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 border-t border-white/[.06] pt-4 text-[12px] text-white/45">
         <p className="flex items-center gap-2">
           <Icon name="shieldCheck" className="size-3.5 shrink-0 text-lime/80" />
-          Test network only. tUSD8 is a test token, bank payouts are simulated, and the contracts haven’t been audited.
+          Test network only. USDC is a test token, bank payouts are simulated, and the contracts haven’t been audited.
         </p>
         <div className="flex items-center gap-4">
           <Link href="/" className="transition-colors hover:text-lime">

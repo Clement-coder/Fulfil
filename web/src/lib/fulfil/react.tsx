@@ -4,11 +4,12 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useBalance, useReadContract } from "wagmi";
 import type { Address, Hex } from "viem";
-import { aevum, ERC20_BALANCE_ABI, TUSD8 } from "../chain";
+import { aevum, ERC20_BALANCE_ABI, FULFIL_MODE, USDC } from "../chain";
 import { useToast } from "@/components/ui/Toaster";
 import type { FulfilClient, IntentFilter } from "./client";
 import { describeError } from "./errors";
 import { MockFulfilClient } from "./mock-client";
+import { ChainFulfilClient } from "./chain-client";
 import { ACTIVE_STATES } from "./types";
 import type { SimulatedBank } from "../rail/simulated-bank";
 
@@ -16,12 +17,15 @@ import type { SimulatedBank } from "../rail/simulated-bank";
  * React bindings for the Fulfil client. Screens use `useFulfil()` (the FulfilClient
  * interface); only the clearly labelled demo tools reach for the mock extras.
  */
-const FulfilContext = createContext<MockFulfilClient | null>(null);
+const FulfilContext = createContext<{ client: FulfilClient; mock: MockFulfilClient | null } | null>(null);
 
 export function FulfilProvider({ children }: { children: ReactNode }) {
   const { address } = useAccount();
-  const client = useMemo(() => new MockFulfilClient(address ?? null), [address]);
   const qc = useQueryClient();
+
+  const mock = useMemo(() => new MockFulfilClient(address ?? null), [address]);
+  const chainClient = useMemo(() => new ChainFulfilClient(address ?? null), [address]);
+  const client = FULFIL_MODE === "chain" ? chainClient : mock;
 
   // another tab changed the mock chain or the simulated bank: refetch
   useEffect(() => {
@@ -32,20 +36,28 @@ export function FulfilProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [qc]);
 
-  return <FulfilContext.Provider value={client}>{children}</FulfilContext.Provider>;
+  return <FulfilContext.Provider value={{ client, mock }}>{children}</FulfilContext.Provider>;
 }
 
-function useMock(): MockFulfilClient {
-  const client = useContext(FulfilContext);
-  if (!client) throw new Error("useFulfil must be used inside <FulfilProvider>");
-  return client;
+function useFulfilCtx() {
+  const ctx = useContext(FulfilContext);
+  if (!ctx) throw new Error("useFulfil must be used inside <FulfilProvider>");
+  return ctx;
 }
 
-export const useFulfil = (): FulfilClient => useMock();
+export const useFulfil = (): FulfilClient => useFulfilCtx().client;
 /** Mock-only helpers for the Demo tools drawer. */
-export const useMockTools = (): MockFulfilClient => useMock();
+export const useMockTools = (): MockFulfilClient => {
+  const { mock } = useFulfilCtx();
+  if (!mock) throw new Error("Mock tools are only available in mock mode.");
+  return mock;
+};
 /** The simulated bank rail (raw beneficiary details and payouts live only here). */
-export const useSimulatedBank = (): SimulatedBank => useMock().bank;
+export const useSimulatedBank = (): SimulatedBank => {
+  const { mock } = useFulfilCtx();
+  if (!mock) throw new Error("Simulated bank is only available in mock mode.");
+  return mock.bank;
+};
 
 /* ---------- queries ---------- */
 
@@ -173,14 +185,14 @@ export function useFulfilAction<A extends unknown[], R>(fn: (...args: A) => Prom
 /* ---------- wallet balances ---------- */
 
 /**
- * Real tUSD8 and tQDAY balances from Aevum, plus what the mock currently holds:
- * mock flows never move real tokens, so tUSD8 locked in active mock intents and
+ * Real USDC and tQDAY balances from Aevum, plus what the mock currently holds:
+ * mock flows never move real tokens, so USDC locked in active mock intents and
  * staked as mock bond is subtracted to get what the wallet can still commit.
  */
 export function useWalletBalances() {
   const { address } = useAccount();
-  const tusd8 = useReadContract({
-    address: TUSD8.address,
+  const usdc = useReadContract({
+    address: USDC.address,
     abi: ERC20_BALANCE_ABI,
     functionName: "balanceOf",
     args: address ? [address] : undefined,
@@ -195,20 +207,20 @@ export function useWalletBalances() {
     .filter((i) => ACTIVE_STATES.includes(i.state))
     .reduce((sum, i) => sum + i.amount, BigInt(0));
   const bond = operator.data?.totalBond ?? BigInt(0);
-  const raw = tusd8.data;
+  const raw = usdc.data;
   const committed = locked + bond;
   const spendable = raw === undefined ? undefined : raw > committed ? raw - committed : BigInt(0);
 
   return {
-    tusd8: raw,
+    usdc: raw,
     gas: gas.data?.value,
     locked,
     bond,
     spendable,
-    isLoading: tusd8.isLoading || gas.isLoading,
-    isError: tusd8.isError || gas.isError,
+    isLoading: usdc.isLoading || gas.isLoading,
+    isError: usdc.isError || gas.isError,
     refetch: () => {
-      void tusd8.refetch();
+      void usdc.refetch();
       void gas.refetch();
     },
   };

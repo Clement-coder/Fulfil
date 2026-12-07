@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { isAddressEqual, type Address, type Hex } from "viem";
-import { formatDateTime, formatNgn, formatTimeLeft, formatTusd8, shortHex } from "@/lib/format";
+import { formatDateTime, formatNgn, formatTimeLeft, formatUsdc, shortHex } from "@/lib/format";
 import { useBeneficiary, useNow } from "@/lib/fulfil/react";
 import { TERMINAL_STATES, type Intent } from "@/lib/fulfil/types";
 import { Icon } from "../icons";
@@ -86,7 +86,7 @@ export function IntentTable({ intents, me }: { intents: Intent[]; me: Address | 
                 <DirectionTag direction={directionOf(i, me)} />
               </td>
               <td className="px-3 py-3.5">
-                <span className="block text-[13px] text-white">{formatTusd8(i.amount, { maxDecimals: 2 })} tUSD8</span>
+                <span className="block text-[13px] text-white">{formatUsdc(i.amount, { maxDecimals: 2 })} USDC</span>
                 <span className="block text-[11.5px] text-white/40">{formatNgn(i.localAmount)}</span>
               </td>
               <td className="max-w-[200px] px-3 py-3.5">
@@ -116,7 +116,7 @@ export function IntentTable({ intents, me }: { intents: Intent[]; me: Address | 
               </span>
               <span className="flex items-end justify-between gap-3">
                 <span>
-                  <span className="block text-[14px] text-white">{formatTusd8(i.amount, { maxDecimals: 2 })} tUSD8</span>
+                  <span className="block text-[14px] text-white">{formatUsdc(i.amount, { maxDecimals: 2 })} USDC</span>
                   <span className="block text-[12px] text-white/40">
                     {formatNgn(i.localAmount)} · <DirectionTag direction={directionOf(i, me)} plain />
                   </span>

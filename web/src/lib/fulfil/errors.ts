@@ -23,6 +23,7 @@ export const FULFIL_ERROR_CODES = [
   "MandateNotFound",
   "InsufficientAllowance",
   "InvalidInput",
+  "NotImplemented",
 ] as const;
 
 export type FulfilErrorCode = (typeof FULFIL_ERROR_CODES)[number];
@@ -74,6 +75,7 @@ const FRIENDLY: Record<FulfilErrorCode, (field?: string) => string> = {
   MandateNotFound: () => "No AI spending limit set",
   InsufficientAllowance: () => "Approve the payment first",
   InvalidInput: () => "Please check the details",
+  NotImplemented: () => "Not available yet",
 };
 
 /**

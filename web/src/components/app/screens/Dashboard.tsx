@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { isAddressEqual, type Address } from "viem";
 import { useAccount } from "wagmi";
 import { LOW_GAS_THRESHOLD } from "@/lib/chain";
-import { formatGas, formatNgn, formatTimeLeft, formatTusd8, shortHex } from "@/lib/format";
+import { formatGas, formatNgn, formatTimeLeft, formatUsdc, shortHex } from "@/lib/format";
 import { useIntents, useNow, useWalletBalances } from "@/lib/fulfil/react";
 import type { Intent } from "@/lib/fulfil/types";
 import { useRole } from "@/lib/local-store";
@@ -52,14 +52,17 @@ export default function Dashboard() {
       <PageHeader
         kicker="Overview"
         title="Home"
-        lede="Your balance, anything that needs you, and all your payments in one place."
+        lede="Your balance, anything that needs you, and all your payments in one place. You can send to a person, to a bank account, or pay an invoice."
         actions={
           <>
+            <ButtonLink href="/app/pay/person" variant="secondary" icon="userCheck">
+              Send to a person
+            </ButtonLink>
             <ButtonLink href="/app/pay/invoice" variant="secondary" icon="chipSpark">
               Pay an invoice
             </ButtonLink>
             <ButtonLink href={role === "operator" ? "/app/operator" : "/app/pay"} icon="arrowRight">
-              {role === "operator" ? "Go to operator page" : "Send a payment"}
+              {role === "operator" ? "Go to operator page" : "Send to bank"}
             </ButtonLink>
           </>
         }
@@ -159,8 +162,8 @@ function TabLabel({ text, count, on }: { text: string; count: number; on: boolea
 function BalanceCard({ balances }: { balances: ReturnType<typeof useWalletBalances> }) {
   const lowGas = balances.gas !== undefined && balances.gas < LOW_GAS_THRESHOLD;
   const metrics: { label: string; value: string; hint: string; icon: IconName; warn?: boolean }[] = [
-    { label: "Locked in payments", value: `${formatTusd8(balances.locked, { maxDecimals: 2 })} tUSD8`, hint: "Held until delivered", icon: "lock" },
-    { label: "Operator deposit", value: `${formatTusd8(balances.bond, { maxDecimals: 2 })} tUSD8`, hint: "Your safety deposit", icon: "coinsShield" },
+    { label: "Locked in payments", value: `${formatUsdc(balances.locked, { maxDecimals: 2 })} USDC`, hint: "Held until delivered", icon: "lock" },
+    { label: "Operator deposit", value: `${formatUsdc(balances.bond, { maxDecimals: 2 })} USDC`, hint: "Your safety deposit", icon: "coinsShield" },
     {
       label: "Network fee balance",
       value: balances.gas === undefined ? "—" : `${formatGas(balances.gas)} tQDAY`,
@@ -181,16 +184,16 @@ function BalanceCard({ balances }: { balances: ReturnType<typeof useWalletBalanc
           ) : (
             <p className="mt-2 flex items-baseline gap-2.5">
               <span className="font-display text-[clamp(32px,3.6vw,44px)] leading-none tracking-[-0.04em] text-white">
-                {balances.tusd8 === undefined ? "—" : formatTusd8(balances.tusd8, { maxDecimals: 2 })}
+                {balances.usdc === undefined ? "—" : formatUsdc(balances.usdc, { maxDecimals: 2 })}
               </span>
-              <span className="text-[14px] text-white/45">tUSD8</span>
+              <span className="text-[14px] text-white/45">USDC</span>
             </p>
           )}
           <p className="mt-3 inline-flex items-center gap-2 text-[13px] text-white/55">
             <span className="relative size-1.5 rounded-full bg-lime" aria-hidden="true">
               <span className="absolute inset-0 animate-ping-soft rounded-full bg-lime" />
             </span>
-            {balances.spendable === undefined ? "Loading your balance…" : `${formatTusd8(balances.spendable, { maxDecimals: 2 })} tUSD8 ready to send`}
+            {balances.spendable === undefined ? "Loading your balance…" : `${formatUsdc(balances.spendable, { maxDecimals: 2 })} USDC ready to send`}
           </p>
         </div>
         <button

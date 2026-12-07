@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAccount } from "wagmi";
 import type { Hex } from "viem";
-import { formatNgn, formatTusd8, shortHex } from "@/lib/format";
+import { formatNgn, formatUsdc, shortHex } from "@/lib/format";
 import {
   useAttestation,
   useFulfil,
@@ -51,9 +51,9 @@ export default function OperatorScreen() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile label="Your deposit" icon="coinsShield" loading={!op} value={op ? `${formatTusd8(op.totalBond, { maxDecimals: 2 })}` : "—"} hint="Total tUSD8 you put down" />
-        <StatTile label="In use" icon="lock" loading={!op} value={op ? formatTusd8(op.reservedBond, { maxDecimals: 2 }) : "—"} hint="Covering payouts in progress" />
-        <StatTile label="Free" icon="unlock" loading={!op} value={op ? formatTusd8(op.availableBond, { maxDecimals: 2 }) : "—"} hint="Ready for new payouts or to withdraw" />
+        <StatTile label="Your deposit" icon="coinsShield" loading={!op} value={op ? `${formatUsdc(op.totalBond, { maxDecimals: 2 })}` : "—"} hint="Total USDC you put down" />
+        <StatTile label="In use" icon="lock" loading={!op} value={op ? formatUsdc(op.reservedBond, { maxDecimals: 2 }) : "—"} hint="Covering payouts in progress" />
+        <StatTile label="Free" icon="unlock" loading={!op} value={op ? formatUsdc(op.availableBond, { maxDecimals: 2 }) : "—"} hint="Ready for new payouts or to withdraw" />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -110,8 +110,8 @@ export default function OperatorScreen() {
                 {[
                   ["Delivered", op.stats.completed],
                   ["Refunded", op.stats.refunded],
-                  ["Paid to you", `${formatTusd8(op.stats.volume, { maxDecimals: 2 })} tUSD8`],
-                  ["Deposit lost", `${formatTusd8(op.stats.penalties, { maxDecimals: 2 })} tUSD8`],
+                  ["Paid to you", `${formatUsdc(op.stats.volume, { maxDecimals: 2 })} USDC`],
+                  ["Deposit lost", `${formatUsdc(op.stats.penalties, { maxDecimals: 2 })} USDC`],
                 ].map(([k, v]) => (
                   <div key={k} className="rounded-[16px] bg-white/[.03] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)]">
                     <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/45">{k}</dt>
@@ -141,7 +141,7 @@ function OpenIntentRow({ intent, available }: { intent: Intent; available: bigin
   });
   const short = intent.amount > available ? intent.amount - available : BigInt(0);
   const expired = now > intent.deadline;
-  const reason = expired ? "Deadline passed" : short > BigInt(0) ? `Add ${formatTusd8(short, { maxDecimals: 2 })} more deposit` : null;
+  const reason = expired ? "Deadline passed" : short > BigInt(0) ? `Add ${formatUsdc(short, { maxDecimals: 2 })} more deposit` : null;
 
   return (
     <li className="flex flex-wrap items-center gap-4 rounded-[20px] bg-white/[.025] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)]">
@@ -149,9 +149,9 @@ function OpenIntentRow({ intent, available }: { intent: Intent; available: bigin
         <Link href={`/app/intents/${intent.id}`} className="font-mono text-[12.5px] text-white/70 hover:text-lime">
           {shortHex(intent.id)}
         </Link>
-        <p className="mt-1 font-display text-[17px] tracking-[-0.02em] text-white">{formatTusd8(intent.amount, { maxDecimals: 2 })} tUSD8</p>
+        <p className="mt-1 font-display text-[17px] tracking-[-0.02em] text-white">{formatUsdc(intent.amount, { maxDecimals: 2 })} USDC</p>
         <p className="text-[12px] text-white/45">
-          Pay out {formatNgn(intent.localAmount)} · fee {formatTusd8(intent.fee, { maxDecimals: 2 })}
+          Pay out {formatNgn(intent.localAmount)} · fee {formatUsdc(intent.fee, { maxDecimals: 2 })}
         </p>
       </div>
       <div className="min-w-[140px]">
@@ -244,7 +244,7 @@ function JobCard({ intent }: { intent: Intent }) {
             {shortHex(intent.id)} →
           </Link>
           <p className="mt-1 font-display text-[18px] tracking-[-0.02em]">
-            {formatNgn(intent.localAmount)} <span className="text-[13px] text-white/45">for {formatTusd8(intent.amount, { maxDecimals: 2 })} tUSD8</span>
+            {formatNgn(intent.localAmount)} <span className="text-[13px] text-white/45">for {formatUsdc(intent.amount, { maxDecimals: 2 })} USDC</span>
           </p>
           <div className="mt-1.5">
             <BeneficiaryLabel hash={intent.beneficiaryHash} withName />
@@ -350,16 +350,16 @@ function BondForm({ mode, max }: { mode: "stake" | "withdraw"; max: bigint | und
           max === undefined
             ? "Loading…"
             : mode === "stake"
-              ? `${formatTusd8(ceiling, { maxDecimals: 2 })} tUSD8 free in your wallet`
-              : `${formatTusd8(ceiling, { maxDecimals: 2 })} tUSD8 free to withdraw`
+              ? `${formatUsdc(ceiling, { maxDecimals: 2 })} USDC free in your wallet`
+              : `${formatUsdc(ceiling, { maxDecimals: 2 })} USDC free to withdraw`
         }
       >
         <AmountInput
           id={`bond-${mode}`}
-          currency="tUSD8"
+          currency="USDC"
           placeholder="0.00"
           aria-invalid={!!err}
-          onMax={max === undefined ? undefined : () => form.setValue("amount", formatTusd8(ceiling).replace(/,/g, ""), { shouldValidate: true })}
+          onMax={max === undefined ? undefined : () => form.setValue("amount", formatUsdc(ceiling).replace(/,/g, ""), { shouldValidate: true })}
           {...form.register("amount")}
         />
       </Field>

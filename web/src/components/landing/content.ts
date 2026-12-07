@@ -59,7 +59,7 @@ export const MARQUEE = [
   "KSh KES · planned",
   "Bonded operators",
   "₵ GHS · planned",
-  "tUSD8 escrow",
+  "USDC escrow",
   "€ EUR · planned",
   "Mandate-bound AI",
   "₱ PHP · planned",
@@ -79,7 +79,7 @@ export const ABOUT_STATEMENT: [string, boolean?][] = [
 
 export const ABOUT_FACTS = [
   { label: "Network", value: "QDay Aevum", note: "Testnet" },
-  { label: "Settlement asset", value: "tUSD8", note: "Test stablecoin" },
+  { label: "Settlement asset", value: "USDC", note: "Test stablecoin" },
   { label: "Proof of payout", value: "EIP-712", note: "Attester-signed receipts" },
   { label: "First corridor", value: "NGN", note: "Simulated bank rail" },
 ];
@@ -101,7 +101,7 @@ export const FEATURES: Feature[] = [
     tag: "Escrow",
     icon: "vault",
     title: "Escrow-first settlement",
-    body: "Every payout starts as an intent. The payer’s tUSD8 is locked in the FulfilEscrow contract, and nobody, operator included, can move it outside the contract’s rules.",
+    body: "Every payout starts as an intent. The payer’s USDC is locked in the FulfilEscrow contract, and nobody, operator included, can move it outside the contract’s rules.",
     points: ["Locked when the intent is funded", "Refundable once the deadline passes", "Settles or refunds exactly once"],
   },
   {
@@ -116,7 +116,7 @@ export const FEATURES: Feature[] = [
     tag: "Operators",
     icon: "coinsShield",
     title: "Bonded operators",
-    body: "Operators stake tUSD8. Each payout they accept reserves bond equal to its amount, so nobody can take on more than their collateral covers.",
+    body: "Operators stake USDC. Each payout they accept reserves bond equal to its amount, so nobody can take on more than their collateral covers.",
   },
   {
     id: "ai",
@@ -140,7 +140,7 @@ export const STEPS: { icon: IconName; title: string; body: string; call: string 
   {
     icon: "lock",
     title: "Create & fund",
-    body: "The payer, or an AI agent under a mandate, creates an intent with an amount, a deadline and a salted beneficiary hash, then locks tUSD8 in escrow.",
+    body: "The payer, or an AI agent under a mandate, creates an intent with an amount, a deadline and a salted beneficiary hash, then locks USDC in escrow.",
     call: "createIntent() → fundIntent()",
   },
   {
@@ -185,7 +185,7 @@ export const GUARANTEES: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "lock",
     title: "Escrowed",
-    body: "tUSD8 is locked in the FulfilEscrow contract when an intent is funded. Nobody, operator included, can move it outside the contract’s rules.",
+    body: "USDC is locked in the FulfilEscrow contract when an intent is funded. Nobody, operator included, can move it outside the contract’s rules.",
   },
   {
     icon: "badgeCheck",
@@ -209,7 +209,7 @@ export const GUARANTEES: { icon: IconName; title: string; body: string }[] = [
 export const FAQ = [
   {
     q: "Is this real money?",
-    a: "No. Fulfil runs on QDay Aevum Testnet: tUSD8 is a test token, bank rails are simulated and the contracts are unaudited. Don’t use real funds or real bank details.",
+    a: "No. Fulfil runs on QDay Aevum Testnet: USDC is a test token, bank rails are simulated and the contracts are unaudited. Don’t use real funds or real bank details.",
   },
   {
     q: "How does Fulfil know a payout happened?",
@@ -237,9 +237,9 @@ export const FAQ = [
   },
 ];
 
-/** Example route shown in the Corridors section (tUSD8 → NGN). */
+/** Example route shown in the Corridors section (USDC → NGN). */
 export const ROUTE: { icon: IconName; title: string; sub: string; state: string }[] = [
-  { icon: "coin", title: "Payer", sub: "Funds the intent in tUSD8", state: "Funded" },
+  { icon: "coin", title: "Payer", sub: "Funds the intent in USDC", state: "Funded" },
   { icon: "vault", title: "FulfilEscrow", sub: "Holds funds on QDay Aevum", state: "Locked" },
   { icon: "userCheck", title: "Bonded operator", sub: "Pays out over the NGN rail", state: "Accepted" },
   { icon: "bank", title: "₦ Bank account", sub: "Beneficiary receives naira", state: "Paid out" },
