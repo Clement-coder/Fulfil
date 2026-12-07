@@ -209,40 +209,68 @@ function flat(r: number, y: number, extra = 0): CSSProperties {
   return { width: d, height: d, left: -d / 2, top: y - d / 2, transform: "rotateX(90deg)" };
 }
 
+/**
+ * One depth group of the ring scene. Every group gets the same position, scale and tilt (the
+ * animation loop moves all of them together), so together they draw one scene.
+ */
+function RingGroup({ children }: { children: ReactNode }) {
+  return (
+    <div className={cx(s.layer, s.ringWrap)} data-fx="ringLayer">
+      <div className={s.ringScale} data-fx="ringScale">
+        <div className={s.tilt}>{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The scene is drawn as separate groups, back to front, instead of one 3D group. The big flat
+ * discs (base, lids, rims) cut through the panels' planes, so in one group the browser had to
+ * split and re-sort them against every panel on every frame: slow on phones, and flickering in
+ * Safari, which sorts whole layers. Back to front works because the groups don't overlap on
+ * screen in any other order: the upper ring stands above the lower ring's top.
+ */
 export function RingScene() {
   const { low, high } = RING;
   const lowTop = -low.h / 2;
   const highTop = high.y - high.h / 2;
   return (
-    <div className={cx(s.layer, s.ringWrap)} data-fx="ringLayer">
-      <div className={s.ringScale} data-fx="ringScale">
-        <div className={s.tilt} data-fx="tilt">
-          <div className={s.base} style={flat(low.r, low.h / 2, 30)} />
-          <div className={s.baseEdge} style={flat(low.r, low.h / 2, 60)} />
-          <Ring name="spinLow" ring={low} items={LOW_ITEMS} initialSpin={0} />
-          <div className={s.lid} style={flat(low.r, lowTop, -4)} />
-          <div className={s.coreGlow} data-fx="coreGlow" />
-          <div className={s.streaks} data-fx="streaks">
-            {STREAKS.map((st, i) => (
-              <i
-                key={i}
-                style={{
-                  left: round(st.left),
-                  animationDelay: `${round(st.delay)}s`,
-                  animationDuration: `${round(st.duration)}s`,
-                  opacity: round(st.opacity),
-                }}
-              />
-            ))}
-          </div>
-          <Ring name="spinHigh" ring={high} items={HIGH_ITEMS} initialSpin={18} />
-          <div className={s.lid} style={flat(high.r, highTop, -4)} />
-          {/* rims sit outside the spinning groups so their lighting stays put */}
-          <div className={s.rim} style={{ ...flat(low.r, lowTop, 2), ...vars({ "--bw": "12px" }) }} />
-          <div className={s.rim} style={{ ...flat(high.r, highTop, 2), ...vars({ "--bw": "10px" }) }} />
+    <>
+      {/* under everything: the shadow the ring stands on */}
+      <RingGroup>
+        <div className={s.base} style={flat(low.r, low.h / 2, 30)} />
+        <div className={s.baseEdge} style={flat(low.r, low.h / 2, 60)} />
+      </RingGroup>
+      <RingGroup>
+        <Ring name="spinLow" ring={low} items={LOW_ITEMS} initialSpin={0} />
+      </RingGroup>
+      {/* top of the lower ring; rims sit outside the spinning groups so their lighting stays put */}
+      <RingGroup>
+        <div className={s.lid} style={flat(low.r, lowTop, -4)} />
+        <div className={s.rim} style={{ ...flat(low.r, lowTop, 2), ...vars({ "--bw": "12px" }) }} />
+      </RingGroup>
+      <RingGroup>
+        <div className={s.coreGlow} data-fx="coreGlow" />
+        <div className={s.streaks} data-fx="streaks">
+          {STREAKS.map((st, i) => (
+            <i
+              key={i}
+              style={{
+                left: round(st.left),
+                animationDelay: `${round(st.delay)}s`,
+                animationDuration: `${round(st.duration)}s`,
+                opacity: round(st.opacity),
+              }}
+            />
+          ))}
         </div>
-      </div>
-    </div>
+        <Ring name="spinHigh" ring={high} items={HIGH_ITEMS} initialSpin={18} />
+      </RingGroup>
+      <RingGroup>
+        <div className={s.lid} style={flat(high.r, highTop, -4)} />
+        <div className={s.rim} style={{ ...flat(high.r, highTop, 2), ...vars({ "--bw": "10px" }) }} />
+      </RingGroup>
+    </>
   );
 }
 

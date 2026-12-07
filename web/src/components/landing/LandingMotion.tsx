@@ -94,8 +94,9 @@ export default function LandingMotion({ className, children }: { className: stri
     const scrollHint = fx("scrollHint");
     const feature = fx("feature");
     const world = fx("world");
-    const ringLayer = fx("ringLayer");
-    const ringScale = fx("ringScale");
+    // the ring scene is drawn in a few depth groups that move together (see RingScene)
+    const ringLayers = [...root.querySelectorAll<HTMLElement>('[data-fx="ringLayer"]')];
+    const ringScales = [...root.querySelectorAll<HTMLElement>('[data-fx="ringScale"]')];
     const streaks = fx("streaks");
     const spinLow = fx("spinLow");
     const spinHigh = fx("spinHigh");
@@ -294,8 +295,10 @@ export default function LandingMotion({ className, children }: { className: stri
         const ringY = lerp(ringY0, ringY1, pIn);
         const rs = lerp(0.86, 1, pIn);
         put(world, "transform", `scale(${S.toFixed(4)})`);
-        put(ringLayer, "transform", `translate3d(0,${ringY.toFixed(1)}px,0)`);
-        put(ringScale, "transform", `scale(${rs.toFixed(4)})`);
+        const ringMove = `translate3d(0,${ringY.toFixed(1)}px,0)`;
+        const ringSize = `scale(${rs.toFixed(4)})`;
+        for (const el of ringLayers) put(el, "transform", ringMove);
+        for (const el of ringScales) put(el, "transform", ringSize);
         const glow = seg(p, 0.3, 0.58);
         put(coreGlow, "--glow", (0.25 + glow * 0.75).toFixed(3));
         put(streaks, "--glow", glow.toFixed(3));
