@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { body, display, mono } from "./fonts";
+import { SIDEBAR_SCRIPT } from "@/lib/sidebar-state";
 import "./globals.css";
 
 /**
@@ -42,7 +43,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    // suppressHydrationWarning: SIDEBAR_SCRIPT may add data-sidebar to <html> before React loads
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-black font-sans text-white antialiased">{children}</body>
     </html>
   );

@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { isAddressEqual, type Address } from "viem";
+import { isAddressEqual } from "viem";
 import { useAccount } from "wagmi";
 import { LOW_GAS_THRESHOLD } from "@/lib/chain";
-import { formatGas, formatNgn, formatTimeLeft, formatUsdc, shortHex } from "@/lib/format";
+import { formatGas, formatUsdc, shortHex } from "@/lib/format";
 import { useIntents, useNow, useWalletBalances } from "@/lib/fulfil/react";
-import type { Intent } from "@/lib/fulfil/types";
 import { useRole } from "@/lib/local-store";
 import { Icon, type IconName } from "../../icons";
 import { SimulatedBadge } from "../../ui/badges";
 import { EmptyState } from "../../ui/EmptyState";
 import { Banner, Button, ButtonLink, Card, PageHeader, Segmented, Skeleton, Spotlight, trackSpotlight } from "../../ui/primitives";
 import { cx } from "../../ui/cx";
+import { needsAttention, type AttentionItem } from "../attention";
 import { IntentTable } from "../intent-ui";
 
 type Tab = "all" | "sent" | "delivering";
@@ -232,38 +232,6 @@ function BalanceCard({ balances }: { balances: ReturnType<typeof useWalletBalanc
 /* ================================================================
    Needs attention
    ================================================================ */
-
-interface AttentionItem {
-  intent: Intent;
-  title: string;
-  detail: string;
-  href: string;
-  tone: "lime" | "yellow" | "orange";
-  icon: IconName;
-}
-
-function needsAttention(intents: Intent[], me: Address | undefined, now: number): AttentionItem[] {
-  if (!me) return [];
-  const items: AttentionItem[] = [];
-  for (const i of intents) {
-    const isPayer = isAddressEqual(i.payer, me);
-    const isOperator = !!i.operator && isAddressEqual(i.operator, me);
-    const amount = formatNgn(i.localAmount);
-    const href = `/app/intents/${i.id}`;
-    if (i.state === "ProofSubmitted" && i.challengeEndsAt !== null && now >= i.challengeEndsAt) {
-      items.push({ intent: i, title: "Ready to complete", detail: `${amount} · review period is over`, href, tone: "lime", icon: "unlock" });
-    } else if (i.state === "ProofSubmitted" && isPayer) {
-      items.push({ intent: i, title: "Confirm it arrived", detail: `${amount} · proof of payment received`, href, tone: "lime", icon: "check" });
-    } else if (i.state === "Matched" && now > i.deadline) {
-      items.push({ intent: i, title: "Refund available", detail: `${amount} · the deadline passed`, href, tone: "orange", icon: "refresh" });
-    } else if (i.state === "Matched" && isOperator) {
-      items.push({ intent: i, title: "Finish this payout", detail: `${amount} · ${formatTimeLeft(i.deadline - now)} left`, href: "/app/operator", tone: "yellow", icon: "bank" });
-    } else if (i.state === "Open" && isPayer && now > i.deadline) {
-      items.push({ intent: i, title: "No operator took it", detail: `${amount} · cancel to unlock your money`, href, tone: "orange", icon: "clock" });
-    }
-  }
-  return items;
-}
 
 function AttentionCard({ items, loading }: { items: AttentionItem[]; loading: boolean }) {
   const tones = {

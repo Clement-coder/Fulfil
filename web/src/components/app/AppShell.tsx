@@ -5,50 +5,19 @@ import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
 import { aevum, USDC } from "@/lib/chain";
-import { formatUsdc, shortHex } from "@/lib/format";
-import { useIntents, useWalletBalances } from "@/lib/fulfil/react";
-import { useRole, type Role } from "@/lib/local-store";
+import { formatUsdc } from "@/lib/format";
+import { useWalletBalances } from "@/lib/fulfil/react";
+import { useRole, useSidebarCollapsed, type Role } from "@/lib/local-store";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { Coin, MarkSprite } from "../landing/Scene";
 import { Icon, Mark, type IconName } from "../icons";
 import { Banner, Button, Card, Kicker, Skeleton } from "../ui/primitives";
 import { cx } from "../ui/cx";
-import { AddressAvatar, ConnectButton, WalletButton } from "./WalletButton";
+import { CommandPalette } from "./CommandPalette";
+import { activeItem } from "./nav";
+import { SidebarRail, SidebarWithPath } from "./Sidebar";
+import { ConnectButton, WalletButton } from "./WalletButton";
 import a from "./app.module.css";
-
-/* ================================================================
-   Navigation model
-   ================================================================ */
-
-export interface NavItem {
-  href: string;
-  label: string;
-  hint: string;
-  icon: IconName;
-}
-
-export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  { label: "Overview", items: [{ href: "/app", label: "Home", hint: "Your balance and payments", icon: "home" }] },
-  {
-    label: "Send money",
-    items: [
-      { href: "/app/pay/person", label: "Send to a person", hint: "Friends, family, or sellers (NGN bank)", icon: "userCheck" },
-      { href: "/app/pay", label: "Send to bank account", hint: "Pay any bank account in naira", icon: "send" },
-      { href: "/app/pay/invoice", label: "Pay an invoice", hint: "AI reads it for you", icon: "chipSpark" },
-    ],
-  },
-  { label: "Earn", items: [{ href: "/app/operator", label: "Operator", hint: "Deliver payouts, earn fees", icon: "userCheck" }] },
-  { label: "Account", items: [{ href: "/app/settings", label: "Settings", hint: "Role, AI limits, trusted people", icon: "settings" }] },
-];
-
-const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
-
-/** The most specific nav entry for the current path (payment pages fall back to Home). */
-function activeItem(pathname: string | null): NavItem | null {
-  if (!pathname) return null;
-  const matches = ALL_ITEMS.filter((n) => pathname === n.href || pathname.startsWith(`${n.href}/`));
-  return matches.sort((x, y) => y.href.length - x.href.length)[0] ?? null;
-}
 
 /* ================================================================
    Shell
@@ -58,6 +27,28 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const mounted = useMounted();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const [, setCollapsed] = useSidebarCollapsed();
+
+  // ⌘K / Ctrl K: search.  ⌘B / Ctrl B: fold or open the sidebar.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "k") {
+        e.preventDefault();
+        setDrawerOpen(false);
+        setSearchOpen((open) => !open);
+      } else if (key === "b") {
+        e.preventDefault();
+        setCollapsed(document.documentElement.dataset.sidebar !== "collapsed");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setCollapsed]);
 
   return (
     <div className="relative min-h-screen bg-[#050605]">
@@ -70,16 +61,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <aside className={cx(a.sidebar, "fixed inset-y-0 left-0 z-40 hidden w-[272px] lg:block")}>
-        <Suspense fallback={<SidebarContent pathname={null} mounted={false} />}>
-          <SidebarWithPath mounted={mounted} />
-        </Suspense>
-      </aside>
+      <SidebarRail mounted={mounted} onSearch={openSearch} />
+      <MobileDrawer
+        open={drawerOpen}
+        onClose={closeDrawer}
+        mounted={mounted}
+        onSearch={() => {
+          setDrawerOpen(false);
+          setSearchOpen(true);
+        }}
+      />
+      <CommandPalette open={searchOpen} onClose={closeSearch} />
 
-      <MobileDrawer open={drawerOpen} onClose={closeDrawer} mounted={mounted} />
-
-      <div className="relative flex min-h-screen flex-col lg:pl-[272px]">
-        <TopBar mounted={mounted} onMenu={() => setDrawerOpen(true)} />
+      <div className="relative flex min-h-screen flex-col transition-[padding] duration-300 ease-[var(--ease-soft)] motion-reduce:transition-none lg:pl-[var(--sb)]">
+        <TopBar mounted={mounted} onMenu={() => setDrawerOpen(true)} onSearch={openSearch} />
         <main id="main" className="flex-1 px-4 pb-10 pt-6 sm:px-6 lg:px-10 lg:pt-8">
           <div className="mx-auto w-full max-w-[1180px]">{children}</div>
         </main>
@@ -149,191 +144,10 @@ function Gate({ skeleton, children }: { skeleton: ReactNode; children: ReactNode
 }
 
 /* ================================================================
-   Sidebar
-   ================================================================ */
-
-function SidebarWithPath({ mounted, onNavigate }: { mounted: boolean; onNavigate?: () => void }) {
-  return <SidebarContent pathname={usePathname()} mounted={mounted} onNavigate={onNavigate} />;
-}
-
-function SidebarContent({ pathname, mounted, onNavigate }: { pathname: string | null; mounted: boolean; onNavigate?: () => void }) {
-  const active = activeItem(pathname);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const blobRef = useRef<HTMLSpanElement>(null);
-  const target = hovered ?? active?.href ?? null;
-
-  // a soft highlight glides to the hovered item, then settles back on the current page
-  useEffect(() => {
-    const nav = navRef.current;
-    const blob = blobRef.current;
-    if (!nav || !blob) return;
-    const place = () => {
-      const el = target ? nav.querySelector<HTMLElement>(`[data-href="${target}"]`) : null;
-      if (!el) {
-        blob.style.opacity = "0";
-        return;
-      }
-      blob.style.opacity = "1";
-      blob.style.height = `${el.offsetHeight}px`;
-      blob.style.transform = `translateY(${el.offsetTop}px)`;
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(nav);
-    return () => ro.disconnect();
-  }, [target]);
-
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-[72px] shrink-0 items-center px-5">
-        <Link href="/" className="group flex items-center gap-2.5 rounded-[12px]" aria-label="Fulfil home" onClick={onNavigate}>
-          <span className="grid size-9 place-items-center rounded-[12px] bg-[linear-gradient(145deg,rgba(207,255,138,.2),rgba(207,255,138,.04))] text-lime shadow-[inset_0_0_0_1px_rgba(207,255,138,.28)] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-[10deg] group-hover:scale-105">
-            <Mark className="size-[20px]" />
-          </span>
-          <span className="font-display text-[18px] font-medium tracking-[-0.02em]">Fulfil</span>
-        </Link>
-      </div>
-
-      <nav ref={navRef} aria-label="App" className="relative flex-1 overflow-y-auto px-3 pb-5 pt-2" onPointerLeave={() => setHovered(null)}>
-        <span
-          ref={blobRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3 right-3 top-0 rounded-[16px] bg-[linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035))] opacity-0 shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_6px_18px_rgba(0,0,0,.25)] transition-[transform,height,opacity] duration-500 ease-[var(--ease-soft)]"
-        />
-        {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="mb-5 last:mb-0">
-            <p className="mb-1.5 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">{group.label}</p>
-            <ul className="grid gap-0.5">
-              {group.items.map((item) => (
-                <li key={item.href}>
-                  <SidebarLink
-                    item={item}
-                    active={active?.href === item.href}
-                    mounted={mounted}
-                    onNavigate={onNavigate}
-                    onHover={() => setHovered(item.href)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-
-      <div className="shrink-0 p-3">
-        {mounted ? <AccountBlock onNavigate={onNavigate} /> : <Skeleton className="h-16 rounded-[18px]" />}
-      </div>
-    </div>
-  );
-}
-
-function SidebarLink({
-  item,
-  active,
-  mounted,
-  onNavigate,
-  onHover,
-}: {
-  item: NavItem;
-  active: boolean;
-  mounted: boolean;
-  onNavigate?: () => void;
-  onHover: () => void;
-}) {
-  return (
-    <Link
-      href={item.href}
-      data-href={item.href}
-      onClick={onNavigate}
-      onPointerEnter={onHover}
-      onFocus={onHover}
-      aria-current={active ? "page" : undefined}
-      className="group relative z-10 flex items-center gap-3 rounded-[16px] px-2.5 py-2 outline-none focus-visible:ring-2 focus-visible:ring-lime/60"
-    >
-      {active && <span aria-hidden="true" className="absolute -left-3 top-3 bottom-3 w-[3px] rounded-r-full bg-lime shadow-[0_0_10px_rgba(207,255,138,.7)]" />}
-      <span
-        className={cx(
-          "grid size-9 shrink-0 place-items-center rounded-[12px] transition-[background,color,transform,box-shadow] duration-500 ease-[var(--ease-spring)]",
-          active
-            ? "bg-lime text-[#0b0b0b] shadow-[0_6px_16px_rgba(207,255,138,.25)]"
-            : "bg-white/[.04] text-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)] group-hover:-rotate-6 group-hover:scale-105 group-hover:bg-lime/15 group-hover:text-lime",
-        )}
-      >
-        <Icon name={item.icon} className="size-[18px]" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className={cx("block truncate text-[13.5px] transition-colors", active ? "font-medium text-white" : "text-white/75 group-hover:text-white")}>
-          {item.label}
-        </span>
-        <span className="block truncate text-[11.5px] text-white/35 transition-colors group-hover:text-white/50">{item.hint}</span>
-      </span>
-      {mounted && item.href === "/app/operator" ? (
-        <OperatorBadge />
-      ) : (
-        <Icon
-          name="chevronRight"
-          strokeWidth={2}
-          className="size-4 shrink-0 -translate-x-1 text-lime opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0 group-hover:opacity-100"
-        />
-      )}
-    </Link>
-  );
-}
-
-/** Number of payouts the operator is working on, shown next to "Operator". */
-function OperatorBadge() {
-  const { address } = useAccount();
-  const jobs = useIntents({ operator: address, state: ["Matched", "ProofSubmitted"] }, { enabled: !!address });
-  const n = jobs.data?.length ?? 0;
-  if (!n) return <span className="size-4" />;
-  return (
-    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1.5 font-mono text-[10px] font-semibold text-[#0b0b0b]" aria-label={`${n} active payouts`}>
-      {n}
-    </span>
-  );
-}
-
-function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
-  const { address, isConnected } = useAccount();
-  const [role] = useRole(address);
-  if (!isConnected || !address) {
-    return (
-      <div className="flex items-center gap-3 rounded-[18px] bg-white/[.025] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)]">
-        <span className="grid size-9 place-items-center rounded-full bg-white/[.06] text-white/45">
-          <Icon name="wallet" className="size-4" />
-        </span>
-        <span className="text-[12.5px] leading-snug text-white/45">Wallet not connected</span>
-      </div>
-    );
-  }
-  return (
-    <Link
-      href="/app/settings"
-      onClick={onNavigate}
-      className="group flex items-center gap-3 rounded-[18px] bg-white/[.025] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)] transition-[background,box-shadow] duration-300 hover:bg-white/[.045] hover:shadow-[inset_0_0_0_1px_rgba(207,255,138,.25)]"
-      title="Your role and settings"
-    >
-      <AddressAvatar address={address} className="size-9 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:scale-110" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-mono text-[12.5px] text-white">{shortHex(address)}</span>
-        <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11.5px] text-white/45">
-          <span className="size-1.5 rounded-full bg-lime" aria-hidden="true" />
-          {roleLabel(role)}
-        </span>
-      </span>
-      <Icon name="settings" className="size-4 text-white/35 transition-[color,transform] duration-500 group-hover:rotate-90 group-hover:text-lime" />
-    </Link>
-  );
-}
-
-const roleLabel = (role: Role | null) => (role === "operator" ? "Operator" : role === "payer" ? "Sending money" : "Choose a role");
-
-/* ================================================================
    Mobile drawer
    ================================================================ */
 
-function MobileDrawer({ open, onClose, mounted }: { open: boolean; onClose: () => void; mounted: boolean }) {
+function MobileDrawer({ open, onClose, mounted, onSearch }: { open: boolean; onClose: () => void; mounted: boolean; onSearch: () => void }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -370,12 +184,12 @@ function MobileDrawer({ open, onClose, mounted }: { open: boolean; onClose: () =
           type="button"
           onClick={onClose}
           aria-label="Close menu"
-          className="absolute right-3 top-4 z-20 grid size-9 place-items-center rounded-[11px] text-white/55 transition hover:rotate-90 hover:bg-white/[.06] hover:text-white"
+          className="absolute right-3 top-6 z-20 grid size-9 place-items-center rounded-[11px] text-white/55 transition hover:rotate-90 hover:bg-white/[.06] hover:text-white"
         >
           <Icon name="close" className="size-[18px]" />
         </button>
-        <Suspense fallback={<SidebarContent pathname={null} mounted={false} />}>
-          <SidebarWithPath mounted={mounted} onNavigate={onClose} />
+        <Suspense fallback={null}>
+          <SidebarWithPath mounted={mounted} onNavigate={onClose} onSearch={onSearch} />
         </Suspense>
       </div>
     </div>
@@ -386,7 +200,7 @@ function MobileDrawer({ open, onClose, mounted }: { open: boolean; onClose: () =
    Top bar
    ================================================================ */
 
-function TopBar({ mounted, onMenu }: { mounted: boolean; onMenu: () => void }) {
+function TopBar({ mounted, onMenu, onSearch }: { mounted: boolean; onMenu: () => void; onSearch: () => void }) {
   const barRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLSpanElement>(null);
 
@@ -439,6 +253,14 @@ function TopBar({ mounted, onMenu }: { mounted: boolean; onMenu: () => void }) {
           <BreadcrumbWithPath />
         </Suspense>
         <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onSearch}
+            aria-label="Search"
+            className="grid size-10 place-items-center rounded-[12px] text-white/70 transition hover:bg-white/[.06] hover:text-white lg:hidden"
+          >
+            <Icon name="search" className="size-[18px]" />
+          </button>
           {mounted ? (
             <>
               <BalancePill />

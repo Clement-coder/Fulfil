@@ -13,6 +13,9 @@ const STATE_STYLE: Record<IntentState, { label: string; cls: string; dot: string
   Refunded: { label: "Refunded", cls: "bg-orange/14 text-[#ff9a6b]", dot: "bg-[#ff9a6b]" },
 };
 
+/** A payment's status in plain words ("Paying out", "Completed"…). */
+export const stateLabel = (state: IntentState) => STATE_STYLE[state].label;
+
 export function StatusBadge({ state, className }: { state: IntentState; className?: string }) {
   const st = STATE_STYLE[state];
   return (

@@ -536,3 +536,17 @@ export function Segmented<T extends string>({
     </div>
   );
 }
+
+/** A keyboard key hint, e.g. <Kbd>⌘K</Kbd>. */
+export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <kbd
+      className={cx(
+        "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[6px] bg-white/[.06] px-1.5 font-mono text-[10.5px] leading-none text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,.07)]",
+        className,
+      )}
+    >
+      {children}
+    </kbd>
+  );
+}

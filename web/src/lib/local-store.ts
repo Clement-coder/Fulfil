@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { Address, Hex } from "viem";
+import { SIDEBAR_KEY } from "./sidebar-state";
 import { parse, stringify } from "./storage";
 
 /**
@@ -82,4 +83,17 @@ export function useApprovedRecipients(owner: Address | undefined) {
     [owner],
   );
   return { recipients, add, remove };
+}
+
+/* ---------- sidebar ---------- */
+
+/** Whether the desktop sidebar is collapsed to icons (remembered on this device). */
+export function useSidebarCollapsed(): [boolean, (collapsed: boolean) => void] {
+  const collapsed = useSyncExternalStore(subscribe, () => localStorage.getItem(SIDEBAR_KEY) === "collapsed", () => false);
+  const setCollapsed = useCallback((next: boolean) => {
+    if (next) document.documentElement.dataset.sidebar = "collapsed";
+    else delete document.documentElement.dataset.sidebar;
+    writeKey(SIDEBAR_KEY, next ? "collapsed" : null);
+  }, []);
+  return [collapsed, setCollapsed];
 }
